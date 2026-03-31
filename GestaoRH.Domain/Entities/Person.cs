@@ -2,7 +2,7 @@ namespace GestaoRH.Domain.Entities;
 
 public abstract class Person
 {
-    public Guid Id { get; protected set; }
+    public long Id { get; protected set; }
 
     public required string Name { get; set; }
 
@@ -16,7 +16,6 @@ public abstract class Person
 
     protected Person(string name, DateTime birthDate)
     {
-        Id = Guid.NewGuid();
         Name = name;
         BirthDate = birthDate;
     }

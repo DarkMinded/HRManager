@@ -2,7 +2,7 @@ namespace GestaoRH.Domain.Entities;
 
 public class Position
 {
-    public int Id { get; set; }
+    public long Id { get; set; }
     public required string Name { get; set; }
     public required string Description { get; set; }
     public int HierarchicalLevel { get; set; }

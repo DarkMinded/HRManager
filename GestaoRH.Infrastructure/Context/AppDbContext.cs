@@ -15,11 +15,9 @@ public class AppDbContext : DbContext
     public DbSet<Department> Departments { get; set; }
     public DbSet<Contact> Contacts { get; set; }
     public DbSet<Contract> Contracts { get; set; }
-    public DbSet<Salary> Salaries { get; set; }
-    public DbSet<Vacation> Vacations { get; set; }
-    public DbSet<Absence> Absences { get; set; }
-    public DbSet<Training> Trainings { get; set; }
-    public DbSet<Evaluation> Evaluations { get; set; }
+    public DbSet<EventType> EventTypes { get; set; }
+    public DbSet<Event> Events { get; set; }
+    public DbSet<BaseSalary> BaseSalaries { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -59,6 +57,36 @@ public class AppDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Type).IsRequired().HasMaxLength(50);
             entity.Property(e => e.Value).IsRequired().HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<EventType>(entity =>
+        {
+            entity.ToTable("EventTypes");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Description).HasMaxLength(250);
+            entity.Property(e => e.Color).IsRequired().HasMaxLength(7);
+        });
+
+        modelBuilder.Entity<Event>(entity =>
+        {
+            entity.ToTable("Events");
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Employee)
+                .WithMany()
+                .HasForeignKey(e => e.EmployeeId);
+            entity.HasOne(e => e.EventType)
+                .WithMany()
+                .HasForeignKey(e => e.EventTypeId);
+        });
+
+        modelBuilder.Entity<BaseSalary>(entity =>
+        {
+            entity.ToTable("BaseSalaries");
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Employee)
+                .WithMany()
+                .HasForeignKey(e => e.EmployeeId);
         });
     }
 }

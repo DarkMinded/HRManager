@@ -5,15 +5,12 @@ namespace GestaoRH.Domain.Entities;
 public class Contract
 {
     [Key]
-    public int Id { get; set; }
+    public long Id { get; set; }
 
-    public required string ContractType { get; set; }
-    public DateTime StartDate { get; set; }
-    public DateTime? EndDate { get; set; }
-    public string? SpecialConditions { get; set; }
-    public bool IsRenewable { get; set; }
-    public required string Status { get; set; }
+    public required string RelativePath { get; set; }
+    public required string MimeType { get; set; }
+    public DateTime LastSaved { get; set; }
 
-    public int EmployeeId { get; set; }
+    public long EmployeeId { get; set; }
     public Employee Employee { get; set; } = null!;
 }

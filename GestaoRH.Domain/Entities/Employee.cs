@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
 
@@ -10,16 +9,16 @@ public class Employee : Person
     public DateTime? TerminationDate { get; set; }
 
     [ForeignKey("Position")]
-    public int? PositionId { get; set; }
+    public long? PositionId { get; set; }
     public Position? Position { get; set; }
 
     [ForeignKey("Department")]
-    public int? DepartmentId { get; set; }
+    public long? DepartmentId { get; set; }
     public Department? Department { get; set; }
 
     public ICollection<Contract>? Contracts { get; set; }
-    public ICollection<Training>? Trainings { get; set; }
-    public ICollection<Evaluation>? Evaluations { get; set; }
+    public ICollection<Event>? Events { get; set; }
+    public BaseSalary? BaseSalary { get; set; }
 
     private Employee() { }
 
