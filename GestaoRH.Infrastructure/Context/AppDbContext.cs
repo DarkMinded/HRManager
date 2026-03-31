@@ -49,6 +49,9 @@ public class AppDbContext : DbContext
             entity.ToTable("Departments");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            entity.HasOne(e => e.HeadOfDepartment)
+                .WithOne()
+                .HasForeignKey<Department>(e => e.HeadOfDepartmentId);
         });
 
         modelBuilder.Entity<Contact>(entity =>
@@ -57,6 +60,9 @@ public class AppDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Type).IsRequired().HasMaxLength(50);
             entity.Property(e => e.Value).IsRequired().HasMaxLength(200);
+            entity.HasOne(e => e.Employee)
+                .WithMany(e => e.Contacts)
+                .HasForeignKey(e => e.EmployeeId);
         });
 
         modelBuilder.Entity<EventType>(entity =>
@@ -85,8 +91,8 @@ public class AppDbContext : DbContext
             entity.ToTable("BaseSalaries");
             entity.HasKey(e => e.Id);
             entity.HasOne(e => e.Employee)
-                .WithMany()
-                .HasForeignKey(e => e.EmployeeId);
+                .WithOne(e => e.BaseSalary)
+                .HasForeignKey<BaseSalary>(e => e.EmployeeId);
         });
     }
 }

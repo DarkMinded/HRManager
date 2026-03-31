@@ -15,6 +15,6 @@ public class Contact
 
     public bool IsPrimary { get; set; }
 
-    public long PersonId { get; set; }
-    public Person? Person { get; set; }
+    public long EmployeeId { get; set; }
+    public Employee Employee { get; set; } = null!;
 }

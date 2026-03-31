@@ -18,6 +18,7 @@ public class Employee : Person
 
     public ICollection<Contract>? Contracts { get; set; }
     public ICollection<Event>? Events { get; set; }
+    public ICollection<Contact>? Contacts { get; set; }
     public BaseSalary? BaseSalary { get; set; }
 
     private Employee() { }
