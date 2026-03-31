@@ -10,8 +10,6 @@ public abstract class Person
     public string? TaxId { get; set; }
     public string? SocialSecurityNumber { get; set; }
 
-    public ICollection<Contact>? Contacts { get; set; }
-
     protected Person() { }
 
     protected Person(string name, DateTime birthDate)
