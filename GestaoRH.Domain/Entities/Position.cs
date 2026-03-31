@@ -1,0 +1,11 @@
+namespace GestaoRH.Domain.Entities;
+
+public class Position
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public required string Description { get; set; }
+    public int HierarchicalLevel { get; set; }
+
+    public ICollection<Employee>? Employees { get; set; }
+}
