@@ -1,0 +1,19 @@
+# Build output
+**/bin/
+**/obj/
+
+# Version control / IDE
+.git/
+.gitignore
+.vs/
+.idea/
+**/*.user
+**/*.suo
+**/*.swp
+
+# Not part of the server deployment
+HRManager.UI/
+
+# Secrets and local files
+.env
+*.local.json

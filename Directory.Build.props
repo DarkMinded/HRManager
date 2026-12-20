@@ -1,0 +1,19 @@
+<Project>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <NuGetAudit>true</NuGetAudit>
+  </PropertyGroup>
+
+  <!-- All non-MAUI projects target .NET 10; HRManager.UI declares its own platform TFMs. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'HRManager.UI'">
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+</Project>

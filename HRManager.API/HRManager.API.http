@@ -1,0 +1,6 @@
+@HRManager.API_HostAddress = http://localhost:5183
+
+GET {{HRManager.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
