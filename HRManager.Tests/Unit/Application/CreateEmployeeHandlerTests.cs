@@ -45,7 +45,7 @@ public class CreateEmployeeHandlerTests
         var command = new CreateEmployeeCommand
         {
             Name = "Jane Doe",
-            BirthDate = DateTime.Today.AddDays(1)
+            BirthDate = TestApplicationHost.UtcNow.UtcDateTime.Date.AddDays(1)
         };
 
         var result = await host.Mediator.Send(command, TestContext.Current.CancellationToken);

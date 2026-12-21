@@ -5,8 +5,10 @@ namespace HRManager.Tests.Unit.Application;
 [Trait("Category", "Unit")]
 public class CreateEmployeeCommandTests
 {
+    private static readonly DateTime UtcNow = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+
     [Fact]
-    public void IsValidWithValidDataReturnsTrueAndNoErrors()
+    public void ValidateWithValidDataReturnsNoErrors()
     {
         var command = new CreateEmployeeCommand
         {
@@ -14,16 +16,27 @@ public class CreateEmployeeCommandTests
             BirthDate = new DateTime(1990, 5, 20)
         };
 
-        var isValid = command.IsValid(out var errors);
+        var errors = command.Validate(UtcNow);
 
-        Assert.True(isValid);
         Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void ValidateWithBirthDateTodayReturnsNoErrors()
+    {
+        var command = new CreateEmployeeCommand
+        {
+            Name = "Jane Doe",
+            BirthDate = UtcNow.Date
+        };
+
+        Assert.Empty(command.Validate(UtcNow));
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void IsValidWithBlankNameReturnsNameRequiredError(string name)
+    public void ValidateWithBlankNameReturnsNameRequiredError(string name)
     {
         var command = new CreateEmployeeCommand
         {
@@ -31,24 +44,22 @@ public class CreateEmployeeCommandTests
             BirthDate = new DateTime(1990, 5, 20)
         };
 
-        var isValid = command.IsValid(out var errors);
+        var errors = command.Validate(UtcNow);
 
-        Assert.False(isValid);
-        Assert.Equal(["Name is required."], errors);
+        Assert.Equal(["Name is required."], errors.Select(error => error.Message));
     }
 
     [Fact]
-    public void IsValidWithFutureBirthDateReturnsFutureBirthDateError()
+    public void ValidateWithFutureBirthDateReturnsFutureBirthDateError()
     {
         var command = new CreateEmployeeCommand
         {
             Name = "Jane Doe",
-            BirthDate = DateTime.Today.AddDays(1)
+            BirthDate = UtcNow.Date.AddDays(1)
         };
 
-        var isValid = command.IsValid(out var errors);
+        var errors = command.Validate(UtcNow);
 
-        Assert.False(isValid);
-        Assert.Equal(["Birth date cannot be in the future."], errors);
+        Assert.Equal(["Birth date cannot be in the future."], errors.Select(error => error.Message));
     }
 }

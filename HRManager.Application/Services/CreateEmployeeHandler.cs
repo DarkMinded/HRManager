@@ -17,10 +17,6 @@ public class CreateEmployeeHandler : IRequestHandler<CreateEmployeeCommand, Resu
 
     public async Task<Result> Handle(CreateEmployeeCommand request, CancellationToken cancellationToken)
     {
-        var errors = request.Validate();
-        if (errors.Count > 0)
-            return Result.Failure(errors);
-
         var employee = new Employee(request.Name, request.BirthDate);
         await _repository.AddAsync(employee, cancellationToken);
         return Result.Success();

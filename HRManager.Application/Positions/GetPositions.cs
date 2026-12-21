@@ -13,7 +13,7 @@ public sealed class GetPositionsQuery : IRequest<Result<PagedResult<PositionDto>
 
     public string PermissionKey => PermissionCatalog.PositionsRead;
 
-    public IReadOnlyList<ResultError> Validate()
+    public IReadOnlyList<ResultError> Validate(DateTime utcNow)
     {
         var errors = new List<ResultError>();
         if (Page < 1)

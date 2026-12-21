@@ -11,7 +11,7 @@ public sealed class GetPositionByIdQuery : IRequest<Result<PositionDto>>, IRequi
 
     public string PermissionKey => PermissionCatalog.PositionsRead;
 
-    public IReadOnlyList<ResultError> Validate()
+    public IReadOnlyList<ResultError> Validate(DateTime utcNow)
     {
         var errors = new List<ResultError>();
         PositionValidation.AddIdError(errors, Id);

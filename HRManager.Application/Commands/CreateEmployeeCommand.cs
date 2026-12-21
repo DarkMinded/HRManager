@@ -13,23 +13,16 @@ public class CreateEmployeeCommand : IRequest<Result>, IValidatable, IRequirePer
     public string AuditAction => "employees.create";
     public string EntityType => "Employee";
 
-    public IReadOnlyList<ResultError> Validate()
+    public IReadOnlyList<ResultError> Validate(DateTime utcNow)
     {
         var errors = new List<ResultError>();
 
         if (string.IsNullOrWhiteSpace(Name))
             errors.Add(new ResultError(ResultErrorType.Validation, "Name is required."));
 
-        if (BirthDate > DateTime.Today)
+        if (DateOnly.FromDateTime(BirthDate) > DateOnly.FromDateTime(utcNow))
             errors.Add(new ResultError(ResultErrorType.Validation, "Birth date cannot be in the future."));
 
         return errors;
-    }
-
-    public bool IsValid(out List<string> errors)
-    {
-        var validationErrors = Validate();
-        errors = validationErrors.Select(error => error.Message).ToList();
-        return errors.Count == 0;
     }
 }

@@ -4,7 +4,7 @@ namespace HRManager.Application.Common;
 
 public interface IValidatable
 {
-    IReadOnlyList<ResultError> Validate();
+    IReadOnlyList<ResultError> Validate(DateTime utcNow);
 }
 
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "Marks a request that requires a permission.")]

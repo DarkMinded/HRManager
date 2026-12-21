@@ -16,7 +16,7 @@ public sealed class CreatePositionCommand : IRequest<Result<Guid>>, IRequirePerm
     public string AuditAction => "positions.create";
     public string EntityType => "Position";
 
-    public IReadOnlyList<ResultError> Validate()
+    public IReadOnlyList<ResultError> Validate(DateTime utcNow)
     {
         var errors = new List<ResultError>();
         PositionValidation.AddDetailsErrors(errors, Name, Description, HierarchicalLevel);

@@ -13,7 +13,7 @@ public sealed class RestorePositionCommand : IRequest<Result>, IRequirePermissio
     public string AuditAction => "positions.restore";
     public string EntityType => "Position";
 
-    public IReadOnlyList<ResultError> Validate()
+    public IReadOnlyList<ResultError> Validate(DateTime utcNow)
     {
         var errors = new List<ResultError>();
         PositionValidation.AddIdError(errors, Id);

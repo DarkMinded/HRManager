@@ -13,7 +13,7 @@ public sealed class DeletePositionCommand : IRequest<Result>, IRequirePermission
     public string AuditAction => "positions.delete";
     public string EntityType => "Position";
 
-    public IReadOnlyList<ResultError> Validate()
+    public IReadOnlyList<ResultError> Validate(DateTime utcNow)
     {
         var errors = new List<ResultError>();
         PositionValidation.AddIdError(errors, Id);

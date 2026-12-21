@@ -117,7 +117,7 @@ public class ResultAndBehaviorTests
 
     public sealed class InvalidRequest : IRequest<Result>, IValidatable
     {
-        public IReadOnlyList<ResultError> Validate() =>
+        public IReadOnlyList<ResultError> Validate(DateTime utcNow) =>
             [new ResultError(ResultErrorType.Validation, "Invalid request.")];
     }
 
