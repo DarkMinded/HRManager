@@ -68,3 +68,13 @@ SSH defaults to `hrman@192.168.1.8` with `~/.ssh/hrmanager_deploy`; override wit
 - Add failing acceptance/unit tests first, then the smallest implementation to green, then refactor.
 - Run the full remote suite and coverage checks before considering a slice done.
 - Never commit generated `bin/`, `obj/`, or `TestResults/` output.
+
+## Conventions and future tooling
+
+- Repository read queries follow the conventions in the README: forward `CancellationToken`, use `AsNoTracking()`
+  for read-only queries, and return `IReadOnlyList<T>` from list queries.
+- Shared test project settings currently live in `HRManager.Tests.csproj`; extract them to `Directory.Build.targets`
+  when a second test project is added.
+- Stryker.NET mutation testing is deferred until the core HR vertical slices are stable. When introduced, target
+  Domain and Application, run it as a manual/nightly check rather than in the fast local loop, and keep the coverage
+  gates as the merge requirement.

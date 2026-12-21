@@ -29,7 +29,7 @@ All entity IDs and foreign keys are `Guid`/`Guid?`. Every domain entity inherits
   Default role permissions are defined in `HRManager.Application/Security/PermissionCatalog.cs`.
 - Basic audit logging records mutations, authorization denials, failures, and security-relevant events through `IAuditWriter`.
 - PostgreSQL is the default deployment provider; SQL Server is supported through `Database:Provider=SqlServer`.
-- Repository methods accept and forward `CancellationToken`. Read-only list queries use `AsNoTracking()` and return `IReadOnlyList<T>`; tracked lookups are reserved for commands that mutate an entity.
+- Repository methods accept and forward `CancellationToken`. Read-only queries use `AsNoTracking()` (list queries return `IReadOnlyList<T>`); tracked lookups are reserved for commands that mutate an entity.
 
 ## Local development
 
@@ -56,6 +56,19 @@ dotnet run --project HRManager.API
 ```
 
 Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__AdminPassword` to apply provider migrations and seed roles, permissions, and an initial admin account. Seeding is idempotent.
+
+## Build notes
+
+Package versions for all non-MAUI projects are managed centrally in `Directory.Packages.props`, with transitive
+pinning enabled so security overrides such as `Microsoft.Extensions.Validation` apply without direct project
+references. `HRManager.UI` opts out because its MAUI package versions are coupled to the installed workload.
+
+This repository uses Git's SHA-256 object format. The .NET 10 SDK's bundled SourceLink targets expect 40-character
+SHA-1 revision IDs, so `Directory.Build.props` temporarily disables SourceLink and source-control manager queries.
+PDBs therefore do not include SourceLink metadata. If release symbols need source mapping before the SDK supports
+SHA-256 repositories, either embed sources in the PDB (`<DebugType>embedded</DebugType>` or
+`<EmbedAllSources>true</EmbedAllSources>`) or publish from a SHA-1 mirror clone; do not re-enable SourceLink against
+this repository until the SDK handles 64-character commit IDs.
 
 ## Provider selection and migrations
 
