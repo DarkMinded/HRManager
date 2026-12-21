@@ -17,6 +17,7 @@
   <!-- All non-MAUI projects target .NET 10; HRManager.UI declares its own platform TFMs. -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'HRManager.UI'">
     <TargetFramework>net10.0</TargetFramework>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
 </Project>
