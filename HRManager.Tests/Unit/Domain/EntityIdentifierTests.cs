@@ -1,5 +1,6 @@
-using System.Reflection;
 using HRManager.Domain.Entities;
+using HRManager.Infrastructure.Context;
+using Microsoft.EntityFrameworkCore;
 
 namespace HRManager.Tests.Unit.Domain;
 
@@ -7,50 +8,41 @@ namespace HRManager.Tests.Unit.Domain;
 public class EntityIdentifierTests
 {
     [Fact]
-    public void AllEntityIdentifiersAreGuids()
+    public void AllDomainEntitiesAreMappedAndUseGuidKeys()
     {
-        var entityTypes = typeof(Employee).Assembly
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused")
+            .Options;
+        using var context = new AppDbContext(options);
+
+        var mappedEntityTypes = context.Model.GetEntityTypes()
+            .Where(entityType => typeof(Entity).IsAssignableFrom(entityType.ClrType))
+            .Select(entityType => entityType.ClrType)
+            .ToHashSet();
+        var domainEntityTypes = typeof(Entity).Assembly
             .GetTypes()
-            .Where(type => type.Namespace == typeof(Employee).Namespace && type.IsClass);
+            .Where(type => type.IsClass && !type.IsAbstract && typeof(Entity).IsAssignableFrom(type))
+            .ToHashSet();
 
-        var identifierProperties = entityTypes
-            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(property => property.Name == "Id"
-                    || property.Name == "DocId"
-                    || (property.Name.EndsWith("Id", StringComparison.Ordinal)
-                        && property.Name != "TaxId"))
-                .Select(property => (type, property)))
-            .ToList();
+        Assert.Equal(domainEntityTypes.OrderBy(type => type.Name), mappedEntityTypes.OrderBy(type => type.Name));
 
-        Assert.NotEmpty(identifierProperties);
-        Assert.All(identifierProperties, item =>
+        foreach (var entityType in context.Model.GetEntityTypes()
+                     .Where(entityType => typeof(Entity).IsAssignableFrom(entityType.ClrType)))
         {
-            var propertyType = item.property.PropertyType;
-            var isGuid = propertyType == typeof(Guid) || propertyType == typeof(Guid?);
-            Assert.True(isGuid, $"{item.type.Name}.{item.property.Name} should be Guid or Guid?, but was {propertyType.Name}.");
-        });
-    }
+            var primaryKey = entityType.FindPrimaryKey();
+            Assert.NotNull(primaryKey);
+            Assert.All(primaryKey.Properties, property =>
+                Assert.True(
+                    property.ClrType == typeof(Guid),
+                    $"{entityType.ClrType.Name}.{property.Name} should be Guid, but was {property.ClrType.Name}."));
 
-    [Fact]
-    public void NewEntitiesHaveNonEmptyIdentifiers()
-    {
-        var utcNow = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var contactType = new ContactType("Email");
-        var employee = new Employee("Jane Doe", new DateTime(1990, 5, 20));
-        var entities = new Entity[]
-        {
-            employee,
-            contactType,
-            new Contact(contactType, "jane@example.com"),
-            new Position("Developer", "Builds software"),
-            new Department("Engineering", "Builds products"),
-            new Contract("/contracts/1.pdf", "application/pdf", employee.Id, utcNow),
-            new BaseSalary(employee.Id, Guid.NewGuid(), 1000m),
-            new Document("/documents/1.pdf", employee.Id, utcNow),
-            new HREvent(employee.Id, Guid.NewGuid(), utcNow, utcNow.AddHours(1), 0m),
-            new HREventType("Vacation", "Annual leave", "#00FF00")
-        };
-
-        Assert.All(entities, entity => Assert.False(entity.Id == Guid.Empty));
+            foreach (var foreignKey in entityType.GetForeignKeys())
+            {
+                Assert.All(foreignKey.Properties, property =>
+                    Assert.True(
+                        property.ClrType == typeof(Guid) || property.ClrType == typeof(Guid?),
+                        $"{entityType.ClrType.Name}.{property.Name} should be Guid or Guid?, but was {property.ClrType.Name}."));
+            }
+        }
     }
 }

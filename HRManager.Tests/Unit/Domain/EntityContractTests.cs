@@ -1,0 +1,83 @@
+using HRManager.Domain.Entities;
+
+namespace HRManager.Tests.Unit.Domain;
+
+[Trait("Category", "Unit")]
+public class EntityContractTests
+{
+    private static readonly DateTime UtcNow = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+
+    public sealed record EntityFactory(string Name, Func<Entity> Create);
+
+    private static readonly EntityFactory[] Factories =
+    [
+        new("Employee", () => new Employee("Jane Doe", new DateTime(1990, 5, 20))),
+        new("Position", () => new Position("Developer", "Builds software")),
+        new("Department", () => new Department("Engineering", "Builds products")),
+        new("ContactType", () => new ContactType("Email")),
+        new("Contact", () => new Contact(new ContactType("Email"), "jane@example.com")),
+        new("Contract", () => new Contract("/contracts/1.pdf", "application/pdf", Guid.NewGuid(), UtcNow)),
+        new("BaseSalary", () => new BaseSalary(Guid.NewGuid(), Guid.NewGuid(), 1000m)),
+        new("Document", () => new Document("/documents/1.pdf", Guid.NewGuid(), UtcNow)),
+        new("HREvent", () => new HREvent(Guid.NewGuid(), Guid.NewGuid(), UtcNow, UtcNow.AddHours(1), 0m)),
+        new("HREventType", () => new HREventType("Vacation", "Annual leave", "#00FF00")),
+        new("Permission", () => new Permission("positions", PermissionAction.Read, "View positions")),
+        new("RolePermission", () => new RolePermission(Guid.NewGuid(), Guid.NewGuid())),
+        new("AuditLog", () => new AuditLog("positions.create", "Position", null, AuditOutcome.Success, null, null, UtcNow, null))
+    ];
+
+    public static TheoryData<EntityFactory> EntityFactories => new(Factories);
+
+    [Theory]
+    [MemberData(nameof(EntityFactories))]
+    public void EveryEntityHonorsTheEntityContract(EntityFactory factory)
+    {
+        var entity = factory.Create();
+
+        Assert.IsAssignableFrom<Entity>(entity);
+        Assert.NotEqual(Guid.Empty, entity.Id);
+        Assert.False(entity.IsDeleted);
+
+        var userId = Guid.NewGuid();
+        entity.SoftDelete(UtcNow, userId);
+        Assert.True(entity.IsDeleted);
+        Assert.Equal(UtcNow, entity.UpdatedAtUtc);
+        Assert.Equal(userId, entity.UpdatedById);
+
+        entity.Restore(UtcNow.AddMinutes(1), userId);
+        Assert.False(entity.IsDeleted);
+        Assert.Equal(UtcNow.AddMinutes(1), entity.UpdatedAtUtc);
+        Assert.Equal(userId, entity.UpdatedById);
+    }
+
+    [Theory]
+    [MemberData(nameof(EntityFactories))]
+    public void EveryEntityRejectsNonUtcTimestamps(EntityFactory factory)
+    {
+        var entity = factory.Create();
+        var local = UtcNow.ToLocalTime();
+        Assert.NotEqual(DateTimeKind.Utc, local.Kind);
+
+        Assert.Throws<ArgumentException>(() => entity.MarkCreated(local));
+        Assert.Throws<ArgumentException>(() => entity.MarkUpdated(local));
+        Assert.Throws<ArgumentException>(() => entity.SoftDelete(local));
+        Assert.Throws<ArgumentException>(() => entity.Restore(local));
+    }
+
+    [Fact]
+    public void EntityFactoriesCoverEveryConcreteDomainEntity()
+    {
+        var domainEntityTypes = typeof(Entity).Assembly
+            .GetTypes()
+            .Where(type => type.IsClass && !type.IsAbstract && typeof(Entity).IsAssignableFrom(type))
+            .Select(type => type.Name)
+            .OrderBy(name => name)
+            .ToArray();
+        var coveredTypes = Factories
+            .Select(factory => factory.Name)
+            .OrderBy(name => name)
+            .ToArray();
+
+        Assert.Equal(domainEntityTypes, coveredTypes);
+    }
+}
