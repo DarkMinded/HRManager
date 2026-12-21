@@ -29,12 +29,7 @@ public sealed class PositionRepositoryTests
             {
                 await context.Database.MigrateAsync(cancellationToken);
                 var repository = new PositionRepository(context);
-                await repository.AddAsync(new Position
-                {
-                    Name = "Developer",
-                    Description = "Builds software",
-                    HierarchicalLevel = 2
-                });
+                await repository.AddAsync(new Position("Developer", "Builds software", 2));
 
                 var stored = await context.Positions.SingleAsync(cancellationToken);
                 positionId = stored.Id;
@@ -50,8 +45,8 @@ public sealed class PositionRepositoryTests
                 var position = await repository.GetByIdAsync(positionId);
                 Assert.NotNull(position);
 
-                position.Name = "Senior Developer";
-                position.HierarchicalLevel = 3;
+                position.ChangeName("Senior Developer");
+                position.ChangeHierarchicalLevel(3);
                 await repository.UpdateAsync(position);
             }
 

@@ -1,16 +1,43 @@
-using System.ComponentModel.DataAnnotations;
-
+using System.Diagnostics.CodeAnalysis;
 namespace HRManager.Domain.Entities;
 
-public class Document
+public class Document : Entity
 {
-    [Key]
-    public Guid DocId { get; set; } = Guid.NewGuid();
-    public required string FullPath { get; set; }
-    public DateTime CreateDate { get; set; }
-    public Guid CreatedById { get; set; }
-    public DateTime LastModified{ get; set; }
-    public Guid LastModifiedById { get; set; }
-    public string? Notes { get; set; }
+    [ExcludeFromCodeCoverage]
+    private Document()
+    {
+    }
 
+    public Document(string fullPath, Guid createdById, DateTime createdAtUtc)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath))
+            throw new ArgumentException("Document path is required.", nameof(fullPath));
+
+        if (createdById == Guid.Empty)
+            throw new ArgumentException("Creator identifier is required.", nameof(createdById));
+
+        FullPath = fullPath.Trim();
+        MarkCreated(createdAtUtc, createdById);
+    }
+
+    public string FullPath { get; private set; } = string.Empty;
+    public string? Notes { get; private set; }
+
+    public Guid? HREventId { get; private set; }
+    public HREvent? HREvent { get; private set; }
+
+    public void UpdateNotes(string? notes, Guid modifiedById, DateTime modifiedAtUtc)
+    {
+        if (modifiedById == Guid.Empty)
+            throw new ArgumentException("Modifier identifier is required.", nameof(modifiedById));
+
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        MarkUpdated(modifiedAtUtc, modifiedById);
+    }
+
+    public void AttachToEvent(HREvent? hrEvent)
+    {
+        HREvent = hrEvent;
+        HREventId = hrEvent?.Id;
+    }
 }

@@ -1,26 +1,43 @@
-using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
-
 namespace HRManager.Domain.Entities;
 
-public abstract class Person
+public abstract class Person : Entity
 {
-    public Guid Id { get; protected set; } = Guid.NewGuid();
-    [Required]
-    public required string Name { get; set; }
+    public string Name { get; private set; } = string.Empty;
+    public DateTime BirthDate { get; private set; }
+    public string? TaxId { get; private set; }
+    public string? SocialSecurityNumber { get; private set; }
 
-    public DateTime BirthDate { get; set; }
-    public string? TaxId { get; set; }
-    public string? SocialSecurityNumber { get; set; }
+    public ICollection<Contact> Contacts { get; private set; } = [];
 
-    public ICollection<Contact>? Contacts;
+    [ExcludeFromCodeCoverage]
+    protected Person()
+    {
+    }
 
-    protected Person() { }
-
-    [SetsRequiredMembers]
     protected Person(string name, DateTime birthDate)
     {
-        Name = name;
+        ChangeName(name);
         BirthDate = birthDate;
+    }
+
+    public void ChangeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Name is required.", nameof(name));
+
+        Name = name.Trim();
+    }
+
+    public void ChangeTaxId(string? taxId)
+    {
+        TaxId = string.IsNullOrWhiteSpace(taxId) ? null : taxId.Trim();
+    }
+
+    public void ChangeSocialSecurityNumber(string? socialSecurityNumber)
+    {
+        SocialSecurityNumber = string.IsNullOrWhiteSpace(socialSecurityNumber)
+            ? null
+            : socialSecurityNumber.Trim();
     }
 }

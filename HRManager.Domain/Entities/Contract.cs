@@ -1,16 +1,39 @@
-using System.ComponentModel.DataAnnotations;
-
+using System.Diagnostics.CodeAnalysis;
 namespace HRManager.Domain.Entities;
 
-public class Contract
+public class Contract : Entity
 {
-    [Key]
-    public Guid Id { get; set; } = Guid.NewGuid();
+    [ExcludeFromCodeCoverage]
+    private Contract()
+    {
+    }
 
-    public required string RelativePath { get; set; }
-    public required string MimeType { get; set; }
-    public DateTime LastSaved { get; set; }
+    public Contract(string relativePath, string mimeType, Guid employeeId, DateTime lastSaved)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+            throw new ArgumentException("Contract path is required.", nameof(relativePath));
 
-    public Guid EmployeeId { get; set; }
-    public Employee Employee { get; set; } = null!;
+        if (string.IsNullOrWhiteSpace(mimeType))
+            throw new ArgumentException("Contract MIME type is required.", nameof(mimeType));
+
+        if (employeeId == Guid.Empty)
+            throw new ArgumentException("Employee identifier is required.", nameof(employeeId));
+
+        RelativePath = relativePath.Trim();
+        MimeType = mimeType.Trim();
+        EmployeeId = employeeId;
+        LastSaved = lastSaved;
+    }
+
+    public string RelativePath { get; private set; } = string.Empty;
+    public string MimeType { get; private set; } = string.Empty;
+    public DateTime LastSaved { get; private set; }
+
+    public Guid EmployeeId { get; private set; }
+    public Employee Employee { get; private set; } = null!;
+
+    public void MarkSaved(DateTime lastSaved)
+    {
+        LastSaved = lastSaved;
+    }
 }

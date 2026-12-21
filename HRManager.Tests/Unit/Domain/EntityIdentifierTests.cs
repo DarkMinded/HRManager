@@ -34,16 +34,23 @@ public class EntityIdentifierTests
     [Fact]
     public void NewEntitiesHaveNonEmptyIdentifiers()
     {
+        var utcNow = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var contactType = new ContactType("Email");
         var employee = new Employee("Jane Doe", new DateTime(1990, 5, 20));
-        var contactType = new ContactType("Email") { Name = "Email" };
-        var contact = new Contact(contactType, "jane@example.com") { ContactType = contactType };
-        var position = new Position { Name = "Developer", Description = "Builds software" };
-        var department = new Department { Name = "Engineering", Description = "Builds products" };
+        var entities = new Entity[]
+        {
+            employee,
+            contactType,
+            new Contact(contactType, "jane@example.com"),
+            new Position("Developer", "Builds software"),
+            new Department("Engineering", "Builds products"),
+            new Contract("/contracts/1.pdf", "application/pdf", employee.Id, utcNow),
+            new BaseSalary(employee.Id, Guid.NewGuid(), 1000m),
+            new Document("/documents/1.pdf", employee.Id, utcNow),
+            new HREvent(employee.Id, Guid.NewGuid(), utcNow, utcNow.AddHours(1), 0m),
+            new HREventType("Vacation", "Annual leave", "#00FF00")
+        };
 
-        Assert.False(employee.Id == Guid.Empty);
-        Assert.False(contactType.Id == Guid.Empty);
-        Assert.False(contact.Id == Guid.Empty);
-        Assert.False(position.Id == Guid.Empty);
-        Assert.False(department.Id == Guid.Empty);
+        Assert.All(entities, entity => Assert.False(entity.Id == Guid.Empty));
     }
 }

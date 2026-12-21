@@ -1,34 +1,52 @@
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
-
+using System.ComponentModel.DataAnnotations.Schema;
 namespace HRManager.Domain.Entities;
 
 public class Employee : Person
 {
-    public DateTime HireDate { get; init; }
-    public DateTime? TerminationDate { get; init; }
+    public DateTime HireDate { get; private set; }
+    public DateTime? TerminationDate { get; private set; }
 
     [ForeignKey("Position")]
-    public Guid? PositionId { get; init; }
-    public Position? Position { get; init; }
+    public Guid? PositionId { get; private set; }
+    public Position? Position { get; private set; }
 
     [ForeignKey("Department")]
-    public Guid? DepartmentId { get; init; }
-    public Department? Department { get; init; }
+    public Guid? DepartmentId { get; private set; }
+    public Department? Department { get; private set; }
 
-    public IEnumerable<Contract>? Contracts { get; init; }
-    public ICollection<HREvent>? Events { get; init; }
-    public IEnumerable<Contact>? Contacts { get; init; }
-    public BaseSalary? BaseSalary { get; init; }
+    public ICollection<Contract> Contracts { get; private set; } = [];
+    public ICollection<HREvent> Events { get; private set; } = [];
+    public BaseSalary? BaseSalary { get; private set; }
 
+    [ExcludeFromCodeCoverage]
     private Employee()
     {
-        Name = string.Empty;
     }
 
-    [SetsRequiredMembers]
-    public Employee(string name, DateTime birthDate)
+    public Employee(string name, DateTime birthDate, DateTime? hireDate = null)
         : base(name, birthDate)
     {
+        HireDate = hireDate ?? DateTime.UtcNow;
+    }
+
+    public void AssignPosition(Position? position)
+    {
+        Position = position;
+        PositionId = position?.Id;
+    }
+
+    public void AssignDepartment(Department? department)
+    {
+        Department = department;
+        DepartmentId = department?.Id;
+    }
+
+    public void Terminate(DateTime terminationDate)
+    {
+        if (terminationDate.Date < HireDate.Date)
+            throw new ArgumentException("Termination date cannot be before hire date.", nameof(terminationDate));
+
+        TerminationDate = terminationDate;
     }
 }

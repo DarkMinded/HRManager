@@ -1,13 +1,46 @@
+using System.Diagnostics.CodeAnalysis;
 namespace HRManager.Domain.Entities;
 
-public class Department
+public class Department : Entity
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
-    public required string Name { get; set; }
-    public required string Description { get; set; }
+    [ExcludeFromCodeCoverage]
+    private Department()
+    {
+    }
 
-    public Guid? HeadOfDepartmentId { get; set; }
-    public Employee? HeadOfDepartment { get; set; }
+    public Department(string name, string description)
+    {
+        ChangeName(name);
+        ChangeDescription(description);
+    }
 
-    public ICollection<Employee>? Employees { get; set; }
+    public string Name { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+
+    public Guid? HeadOfDepartmentId { get; private set; }
+    public Employee? HeadOfDepartment { get; private set; }
+
+    public ICollection<Employee> Employees { get; private set; } = [];
+
+    public void ChangeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Department name is required.", nameof(name));
+
+        Name = name.Trim();
+    }
+
+    public void ChangeDescription(string description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+            throw new ArgumentException("Department description is required.", nameof(description));
+
+        Description = description.Trim();
+    }
+
+    public void AssignHeadOfDepartment(Employee? headOfDepartment)
+    {
+        HeadOfDepartment = headOfDepartment;
+        HeadOfDepartmentId = headOfDepartment?.Id;
+    }
 }

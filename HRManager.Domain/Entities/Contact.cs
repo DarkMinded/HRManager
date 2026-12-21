@@ -1,41 +1,44 @@
-using System.ComponentModel.DataAnnotations;
-
+using System.Diagnostics.CodeAnalysis;
 namespace HRManager.Domain.Entities;
 
-public class Contact
+public class Contact : Entity
 {
-
-    private Contact() { }
+    [ExcludeFromCodeCoverage]
+    private Contact()
+    {
+    }
 
     public Contact(ContactType contactType, string value)
     {
-        Value = value;
-        ContactType = contactType;
-        Id = Guid.NewGuid();
+        ChangeContactType(contactType);
+        ChangeValue(value);
     }
-    [Key]
-    public Guid Id { get; init; }
 
-    [Required]
-    public required ContactType ContactType { get; set; }
-
-
-    [Required]
-    public string Value { get; private set; }
-
+    public ContactType ContactType { get; private set; } = null!;
+    public Guid ContactTypeId { get; private set; }
+    public string Value { get; private set; } = string.Empty;
     public bool IsPrimary { get; init; }
+    public Guid? EmployeeId { get; private set; }
+    public Employee? Employee { get; private set; }
 
-    public Guid? EmployeeId { get; init; }
-    public Employee? Employee { get; init; } = null!;
-
-    public bool ChangeValue(string newValue)
+    public void ChangeValue(string newValue)
     {
-        Value = newValue;
-        return true;
+        if (string.IsNullOrWhiteSpace(newValue))
+            throw new ArgumentException("Contact value is required.", nameof(newValue));
+
+        Value = newValue.Trim();
     }
-    public bool ChangeContactType(ContactType newType)
+
+    public void ChangeContactType(ContactType newType)
     {
+        ArgumentNullException.ThrowIfNull(newType);
         ContactType = newType;
-        return true;
+        ContactTypeId = newType.Id;
+    }
+
+    public void AssignEmployee(Employee? employee)
+    {
+        Employee = employee;
+        EmployeeId = employee?.Id;
     }
 }

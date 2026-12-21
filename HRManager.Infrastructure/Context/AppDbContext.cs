@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using HRManager.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,10 +14,12 @@ public class AppDbContext : DbContext
     public DbSet<Position> Positions { get; set; } = null!;
     public DbSet<Employee> Employees { get; set; } = null!;
     public DbSet<Department> Departments { get; set; } = null!;
+    public DbSet<ContactType> ContactTypes { get; set; } = null!;
     public DbSet<Contact> Contacts { get; set; } = null!;
     public DbSet<Contract> Contracts { get; set; } = null!;
     public DbSet<HREventType> HREventTypes { get; set; } = null!;
     public DbSet<HREvent> HREvents { get; set; } = null!;
+    public DbSet<Document> Documents { get; set; } = null!;
     public DbSet<BaseSalary> BaseSalaries { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -44,12 +47,16 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("Positions");
             entity.HasKey(p => p.Id);
+            entity.Property(p => p.Name).IsRequired();
+            entity.Property(p => p.Description).IsRequired();
         });
 
         modelBuilder.Entity<Department>(entity =>
         {
             entity.ToTable("Departments");
             entity.HasKey(d => d.Id);
+            entity.Property(d => d.Name).IsRequired();
+            entity.Property(d => d.Description).IsRequired();
 
             entity.HasOne(d => d.HeadOfDepartment)
                 .WithOne()
@@ -57,10 +64,23 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
+        modelBuilder.Entity<ContactType>(entity =>
+        {
+            entity.ToTable("ContactTypes");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Name).IsRequired();
+        });
+
         modelBuilder.Entity<Contact>(entity =>
         {
             entity.ToTable("Contacts");
             entity.HasKey(c => c.Id);
+            entity.Property(c => c.Value).IsRequired();
+
+            entity.HasOne(c => c.ContactType)
+                .WithMany()
+                .HasForeignKey(c => c.ContactTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(c => c.Employee)
                 .WithMany(e => e.Contacts)
@@ -72,6 +92,8 @@ public class AppDbContext : DbContext
         {
             entity.ToTable("Contracts");
             entity.HasKey(c => c.Id);
+            entity.Property(c => c.RelativePath).IsRequired();
+            entity.Property(c => c.MimeType).IsRequired();
 
             entity.HasOne(c => c.Employee)
                 .WithMany(e => e.Contracts)
@@ -89,12 +111,20 @@ public class AppDbContext : DbContext
                 .WithOne(e => e.BaseSalary)
                 .HasForeignKey<BaseSalary>(b => b.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(b => b.Contract)
+                .WithMany()
+                .HasForeignKey(b => b.ContractId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<HREventType>(entity =>
         {
             entity.ToTable("HREventTypes");
             entity.HasKey(t => t.Id);
+            entity.Property(t => t.Name).IsRequired();
+            entity.Property(t => t.Description).IsRequired();
+            entity.Property(t => t.Color).IsRequired();
         });
 
         modelBuilder.Entity<HREvent>(entity =>
@@ -113,5 +143,65 @@ public class AppDbContext : DbContext
                 .HasForeignKey(e => e.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<Document>(entity =>
+        {
+            entity.ToTable("Documents");
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.FullPath).IsRequired();
+
+            entity.HasOne(d => d.HREvent)
+                .WithMany(e => e.Documents)
+                .HasForeignKey(d => d.HREventId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            if (!typeof(Entity).IsAssignableFrom(entityType.ClrType))
+                continue;
+
+            var parameter = Expression.Parameter(entityType.ClrType, "entity");
+            var isDeleted = Expression.Property(parameter, nameof(Entity.IsDeleted));
+            var filter = Expression.Lambda(Expression.Not(isDeleted), parameter);
+            modelBuilder.Entity(entityType.ClrType).HasQueryFilter(filter);
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ApplyAuditAndSoftDelete();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        ApplyAuditAndSoftDelete();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void ApplyAuditAndSoftDelete()
+    {
+        var utcNow = DateTime.UtcNow;
+
+        foreach (var entry in ChangeTracker.Entries<Entity>())
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    if (entry.Entity.CreatedAtUtc == default)
+                        entry.Entity.MarkCreated(utcNow);
+                    break;
+                case EntityState.Modified:
+                    entry.Entity.MarkUpdated(utcNow);
+                    break;
+                case EntityState.Deleted:
+                    entry.State = EntityState.Modified;
+                    entry.Entity.SoftDelete(utcNow);
+                    break;
+            }
+        }
     }
 }
