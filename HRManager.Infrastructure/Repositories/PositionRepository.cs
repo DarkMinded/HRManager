@@ -14,7 +14,7 @@ public class PositionRepository : IPositionRepository
         _context = context;
     }
 
-    public async Task<Position?> GetByIdAsync(long id)
+    public async Task<Position?> GetByIdAsync(Guid id)
     {
         return await _context.Positions.FindAsync(id);
     }
@@ -36,7 +36,7 @@ public class PositionRepository : IPositionRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task RemoveAsync(long id)
+    public async Task RemoveAsync(Guid id)
     {
         var position = await _context.Positions.FindAsync(id);
         if (position != null)

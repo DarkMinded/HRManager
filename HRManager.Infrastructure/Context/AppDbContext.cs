@@ -15,8 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<Department> Departments { get; set; } = null!;
     public DbSet<Contact> Contacts { get; set; } = null!;
     public DbSet<Contract> Contracts { get; set; } = null!;
-    public DbSet<EventType> EventTypes { get; set; } = null!;
-    public DbSet<Event> Events { get; set; } = null!;
+    public DbSet<HREventType> HREventTypes { get; set; } = null!;
+    public DbSet<HREvent> HREvents { get; set; } = null!;
     public DbSet<BaseSalary> BaseSalaries { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -91,15 +91,15 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<EventType>(entity =>
+        modelBuilder.Entity<HREventType>(entity =>
         {
-            entity.ToTable("EventTypes");
+            entity.ToTable("HREventTypes");
             entity.HasKey(t => t.Id);
         });
 
-        modelBuilder.Entity<Event>(entity =>
+        modelBuilder.Entity<HREvent>(entity =>
         {
-            entity.ToTable("Events");
+            entity.ToTable("HREvents");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Money).HasPrecision(18, 2);
 

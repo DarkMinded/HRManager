@@ -2,20 +2,20 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HRManager.Domain.Entities;
 
-public class Event
+public class HREvent
 {
     [Key]
-    public long Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
 
     public DateTime StartDateTime { get; set; }
     public DateTime EndDateTime { get; set; }
     public string? Notes { get; set; }
     public decimal Money { get; set; }
-    public string? JustificationPath { get; set; }
+    public IEnumerable<Document> Documents { get; set; }
 
-    public long EventTypeId { get; set; }
-    public EventType EventType { get; set; } = null!;
+    public Guid EventTypeId { get; set; }
+    public HREventType EventType { get; set; } = null!;
 
-    public long EmployeeId { get; set; }
+    public Guid EmployeeId { get; set; }
     public Employee Employee { get; set; } = null!;
 }

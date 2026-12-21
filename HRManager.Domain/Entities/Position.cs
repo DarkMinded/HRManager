@@ -2,7 +2,7 @@ namespace HRManager.Domain.Entities;
 
 public class Position
 {
-    public long Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public required string Name { get; set; }
     public required string Description { get; set; }
     public int HierarchicalLevel { get; set; }

@@ -5,21 +5,21 @@ namespace HRManager.Domain.Entities;
 
 public class Employee : Person
 {
-    public DateTime HireDate { get; set; }
-    public DateTime? TerminationDate { get; set; }
+    public DateTime HireDate { get; init; }
+    public DateTime? TerminationDate { get; init; }
 
     [ForeignKey("Position")]
-    public long? PositionId { get; set; }
-    public Position? Position { get; set; }
+    public Guid? PositionId { get; init; }
+    public Position? Position { get; init; }
 
     [ForeignKey("Department")]
-    public long? DepartmentId { get; set; }
-    public Department? Department { get; set; }
+    public Guid? DepartmentId { get; init; }
+    public Department? Department { get; init; }
 
-    public ICollection<Contract>? Contracts { get; set; }
-    public ICollection<Event>? Events { get; set; }
-    public ICollection<Contact>? Contacts { get; set; }
-    public BaseSalary? BaseSalary { get; set; }
+    public IEnumerable<Contract>? Contracts { get; init; }
+    public ICollection<HREvent>? Events { get; init; }
+    public IEnumerable<Contact>? Contacts { get; init; }
+    public BaseSalary? BaseSalary { get; init; }
 
     private Employee()
     {
