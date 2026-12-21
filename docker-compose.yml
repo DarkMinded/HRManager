@@ -27,8 +27,30 @@ services:
       ConnectionStrings__DefaultConnection: >-
         Host=db;Port=5432;Database=${POSTGRES_DB:-hrmanager};Username=${POSTGRES_USER:-hrmanager};Password=${POSTGRES_PASSWORD}
       ApplyMigrationsOnStartup: "true"
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-}
+      Seed__AdminDisplayName: ${SEED_ADMIN_DISPLAY_NAME:-Administrator}
     ports:
       - "${API_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  webui:
+    build:
+      context: .
+      dockerfile: Dockerfile.webui
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Test}
+      Database__Provider: ${DATABASE_PROVIDER:-Postgres}
+      ConnectionStrings__DefaultConnection: >-
+        Host=db;Port=5432;Database=${POSTGRES_DB:-hrmanager};Username=${POSTGRES_USER:-hrmanager};Password=${POSTGRES_PASSWORD}
+      ApplyMigrationsOnStartup: "false"
+    ports:
+      - "${WEBUI_PORT:-8081}:8080"
     restart: unless-stopped
 
 volumes:

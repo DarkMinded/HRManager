@@ -1,1 +1,87 @@
 # HRManager
+
+Browser-based HR portal and REST API built with .NET 10, Blazor Web App (Interactive Server), CQRS-lite with MediatR, ASP.NET Core Identity, and Entity Framework Core on PostgreSQL or Microsoft SQL Server.
+
+## Solution layout
+
+| Project | Responsibility |
+|---------|----------------|
+| `HRManager.Domain` | Entities, domain invariants, soft-delete/audit fields, repository interfaces. No infrastructure concerns. |
+| `HRManager.Application` | MediatR requests/handlers, validation, authorization, auditing behaviors, Result/error types, permission catalog. |
+| `HRManager.Infrastructure` | Shared `AppDbContext`, Identity stores, repositories, permission service, audit writer, seeding, provider selection. |
+| `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`). |
+| `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`). |
+| `HRManager.WebUI` | Blazor Web App Interactive Server portal (cookie login/logout, permission policies, Positions pages). |
+| `HRManager.API` | Minimal API REST host for external clients and future MAUI clients. |
+| `HRManager.UI` | Existing .NET MAUI client (future portal companion). |
+| `HRManager.Tests` | xUnit v3 unit tests, Reqnroll acceptance tests, bUnit component tests, Testcontainers integration tests. |
+
+All entity IDs and foreign keys are `Guid`/`Guid?`. Every domain entity inherits `Entity` with `IsDeleted`, UTC audit fields (`CreatedAtUtc`, `CreatedById`, `UpdatedAtUtc`, `UpdatedById`), and soft-delete/restore operations. `AppDbContext` applies soft-delete query filters and audit stamping on save.
+
+## Architecture rules
+
+- Business logic lives in `HRManager.Application`; domain invariants live in `HRManager.Domain`.
+- Infrastructure contains databases, Identity, repositories, and provider implementations.
+- WebUI and API are presentation/host layers only and call MediatR in-process.
+- Permissions are modeled as entity/UI object operations: `Read`, `Write`, and `Execute`.
+  Unauthorized access is blocked with an explicit result (`Unauthorized`/`Forbidden`) and audited, not silently hidden.
+- Roles seeded by default: `Admin`, `HR`, `Legal`, `Manager`, `Employee`, `Prospect`.
+  Default role permissions are defined in `HRManager.Application/Security/PermissionCatalog.cs`.
+- Basic audit logging records mutations, authorization denials, failures, and security-relevant events through `IAuditWriter`.
+- PostgreSQL is the default deployment provider; SQL Server is supported through `Database:Provider=SqlServer`.
+
+## Local development
+
+Requires the .NET 10 SDK (see `global.json`). Docker is only required for provider integration tests and container deployment.
+
+```bash
+# Run the fast unit/acceptance/component test loop (no Docker) with coverage gate
+./scripts/test.sh
+
+# Run the full integration suite (Testcontainers PostgreSQL + SQL Server) on the dedicated test host
+./scripts/test-remote.sh
+```
+
+Run the portal locally (PostgreSQL connection string in `HRManager.WebUI/appsettings.Development.json` or environment variables):
+
+```bash
+dotnet run --project HRManager.WebUI
+```
+
+Run the REST API locally:
+
+```bash
+dotnet run --project HRManager.API
+```
+
+Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__AdminPassword` to apply provider migrations and seed roles, permissions, and an initial admin account. Seeding is idempotent.
+
+## Provider selection and migrations
+
+`Database:Provider` accepts `Postgres` (default) or `SqlServer`. The connection string is read from `ConnectionStrings:DefaultConnection`.
+
+Provider-specific migrations live in the matching migrations assembly; `AddInfrastructure` configures EF Core to use the right assembly. To regenerate migrations after model changes:
+
+```bash
+dotnet ef migrations add <Name> --project HRManager.Infrastructure.Postgres --startup-project HRManager.API --context AppDbContext -- --Database:Provider=Postgres
+dotnet ef migrations add <Name> --project HRManager.Infrastructure.SqlServer --startup-project HRManager.API --context AppDbContext -- --Database:Provider=SqlServer
+```
+
+## Docker
+
+```bash
+cp .env.example .env   # adjust POSTGRES_PASSWORD and seed admin credentials
+docker compose up --build
+```
+
+The compose stack starts PostgreSQL, the REST API on `API_PORT` (default `8080`), and the Blazor portal on `WEBUI_PORT` (default `8081`). The API applies migrations and seeds Identity/permissions on startup; the portal uses the same database.
+
+## Testing and coverage
+
+See [`docs/testing.md`](docs/testing.md). Coverage gates are enforced by `scripts/check-coverage.sh`:
+
+- Domain: line ≥ 95%, branch ≥ 90%
+- Application: line ≥ 90%, branch ≥ 80%
+- Overall solution: line ≥ 85%, branch ≥ 75%
+
+Migrations, generated/designer files, build output, and composition roots (`Program.cs`) are excluded from the gate.

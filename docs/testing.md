@@ -8,6 +8,7 @@
 | Integration / UI | xUnit v3, Testcontainers (PostgreSQL & SQL Server), Playwright | Dedicated test host `192.168.1.8` | `./scripts/test-remote.sh` |
 
 Tests live in `HRManager.Tests` and use `Category` traits (`Unit`, `Integration`, `Acceptance`, `UI`).
+The local loop includes bUnit component tests for `HRManager.WebUI` and in-process API endpoint tests with fake repositories/services; Testcontainers tests run on the remote host.
 The integrated suite runs against isolated Testcontainers databases; the test host has no production workloads.
 
 ## Local TDD loop
