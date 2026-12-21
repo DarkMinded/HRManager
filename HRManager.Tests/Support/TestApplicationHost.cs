@@ -60,6 +60,7 @@ internal sealed class TestApplicationHost : IDisposable
         services.AddMediatR(configuration =>
             configuration.RegisterServicesFromAssembly(typeof(TestApplicationHost).Assembly));
         services.AddSingleton<IEmployeeRepository>(Employees);
+        services.AddSingleton<IPositionRepository>(Positions);
         services.AddSingleton<ICurrentUser>(CurrentUser);
         services.AddSingleton<IPermissionService>(Permissions);
         services.AddSingleton<IAuditWriter>(Audit);
@@ -68,6 +69,7 @@ internal sealed class TestApplicationHost : IDisposable
     }
 
     public RecordingEmployeeRepository Employees { get; } = new();
+    public RecordingPositionRepository Positions { get; } = new();
     public RecordingAuditWriter Audit { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();
     public FakePermissionService Permissions { get; } = new();

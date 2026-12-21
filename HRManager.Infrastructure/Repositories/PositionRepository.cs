@@ -20,6 +20,13 @@ public class PositionRepository : IPositionRepository
             .FirstOrDefaultAsync(position => position.Id == id, cancellationToken);
     }
 
+    public async Task<Position?> GetByIdIncludingDeletedAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _context.Positions
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(position => position.Id == id, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Position>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Positions
