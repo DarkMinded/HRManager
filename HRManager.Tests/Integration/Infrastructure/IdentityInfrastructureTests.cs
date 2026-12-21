@@ -7,6 +7,8 @@ using HRManager.Infrastructure.Context;
 using HRManager.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MsSql;
@@ -72,6 +74,8 @@ public sealed class IdentityInfrastructureTests
         using (var scope = serviceProvider.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await context.Database.MigrateAsync(cancellationToken);
+            await context.GetService<IMigrator>().MigrateAsync("0", cancellationToken);
             await context.Database.MigrateAsync(cancellationToken);
         }
 
@@ -184,6 +188,65 @@ public sealed class IdentityInfrastructureTests
                     outerToken),
                 cancellationToken);
             Assert.NotNull(await positionRepository.GetByIdAsync(nestedId, cancellationToken));
+
+            var relatedEmployee = new Employee("Alex Doe", new DateTime(1991, 6, 15), new DateTime(2024, 2, 1));
+            var department = new Department("Engineering", "Builds products");
+            relatedEmployee.AssignDepartment(department);
+            var contactType = new ContactType("Email");
+            var contact = new Contact(contactType, "alex@example.com");
+            contact.AssignEmployee(relatedEmployee);
+            var contract = new Contract("/contracts/alex.pdf", "application/pdf", relatedEmployee.Id, occurredAtUtc);
+            var eventType = new HREventType("Vacation", "Annual leave", "#00FF00", true);
+            var hrEvent = new HREvent(
+                relatedEmployee.Id,
+                eventType.Id,
+                occurredAtUtc,
+                occurredAtUtc.AddHours(2),
+                100m,
+                "Trip");
+            var document = new Document("/documents/trip.pdf", admin.Id, occurredAtUtc);
+            hrEvent.AddDocument(document);
+            var salary = new BaseSalary(relatedEmployee.Id, contract.Id, 2500m);
+
+            await context.Employees.AddAsync(relatedEmployee, cancellationToken);
+            await context.Departments.AddAsync(department, cancellationToken);
+            await context.ContactTypes.AddAsync(contactType, cancellationToken);
+            await context.Contacts.AddAsync(contact, cancellationToken);
+            await context.Contracts.AddAsync(contract, cancellationToken);
+            await context.HREventTypes.AddAsync(eventType, cancellationToken);
+            await context.HREvents.AddAsync(hrEvent, cancellationToken);
+            await context.Documents.AddAsync(document, cancellationToken);
+            await context.BaseSalaries.AddAsync(salary, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+            context.ChangeTracker.Clear();
+
+            var storedRelatedEmployee = await context.Employees
+                .Include(employee => employee.Department)
+                .SingleAsync(employee => employee.Id == relatedEmployee.Id, cancellationToken);
+            Assert.Equal("Engineering", storedRelatedEmployee.Department?.Name);
+            var storedContact = await context.Contacts
+                .Include(item => item.ContactType)
+                .SingleAsync(item => item.Id == contact.Id, cancellationToken);
+            Assert.Equal("alex@example.com", storedContact.Value);
+            Assert.Equal("Email", storedContact.ContactType.Name);
+            Assert.Equal(relatedEmployee.Id, storedContact.EmployeeId);
+            var storedContract = await context.Contracts
+                .SingleAsync(item => item.Id == contract.Id, cancellationToken);
+            Assert.Equal("/contracts/alex.pdf", storedContract.RelativePath);
+            var storedEvent = await context.HREvents
+                .Include(item => item.EventType)
+                .Include(item => item.Documents)
+                .SingleAsync(item => item.Id == hrEvent.Id, cancellationToken);
+            Assert.Equal("Vacation", storedEvent.EventType.Name);
+            Assert.Single(storedEvent.Documents);
+            var storedDocument = await context.Documents
+                .SingleAsync(item => item.Id == document.Id, cancellationToken);
+            Assert.Equal(hrEvent.Id, storedDocument.HREventId);
+            var storedSalary = await context.BaseSalaries
+                .SingleAsync(item => item.Id == salary.Id, cancellationToken);
+            Assert.Equal(2500m, storedSalary.Money);
+            Assert.Equal(contract.Id, storedSalary.ContractId);
+            Assert.Equal(relatedEmployee.Id, storedSalary.EmployeeId);
         }
     }
 }
