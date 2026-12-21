@@ -2,32 +2,44 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Testcontainers.PostgreSql;
 
 namespace HRManager.Tests.Integration.Api;
 
 [Trait("Category", "Integration")]
-public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<HRManager.API.ApiEntryPoint>>
+public sealed class HealthEndpointTests
 {
-    private readonly WebApplicationFactory<HRManager.API.ApiEntryPoint> _factory;
-
-    public HealthEndpointTests(WebApplicationFactory<HRManager.API.ApiEntryPoint> factory)
-    {
-        _factory = factory;
-    }
-
     [Fact]
-    public async Task GetHealthReturnsHealthyStatus()
+    public async Task LivenessAndReadinessEndpointsUseDatabaseConnectivity()
     {
-        using var client = _factory
-            .WithWebHostBuilder(builder => builder.UseSetting(
-                "ConnectionStrings:DefaultConnection",
-                "Host=127.0.0.1;Port=5432;Database=hrmanager_tests;Username=hrmanager;Password=unused"))
-            .CreateClient();
+        var container = new PostgreSqlBuilder("postgres:17-alpine")
+            .WithDatabase("hrmanager_tests")
+            .Build();
 
-        using var response = await client.GetAsync("/health", TestContext.Current.CancellationToken);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await container.StartAsync(cancellationToken);
+        try
+        {
+            await using var factory = new WebApplicationFactory<HRManager.API.ApiEntryPoint>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseSetting("Database:Provider", "Postgres");
+                    builder.UseSetting("ConnectionStrings:DefaultConnection", container.GetConnectionString());
+                });
+            using var client = factory.CreateClient();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal("Healthy", document.RootElement.GetProperty("status").GetString());
+            using var live = await client.GetAsync("/health/live", cancellationToken);
+            Assert.Equal(HttpStatusCode.OK, live.StatusCode);
+
+            using var ready = await client.GetAsync("/health/ready", cancellationToken);
+            Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
+            using var document = JsonDocument.Parse(
+                await ready.Content.ReadAsStringAsync(cancellationToken));
+            Assert.Equal("Healthy", document.RootElement.GetProperty("status").GetString());
+        }
+        finally
+        {
+            await container.DisposeAsync();
+        }
     }
 }

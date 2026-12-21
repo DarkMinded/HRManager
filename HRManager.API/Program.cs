@@ -1,4 +1,5 @@
 using HRManager.API.Endpoints;
+using HRManager.API.Health;
 using HRManager.Application;
 using HRManager.Infrastructure;
 using HRManager.Infrastructure.Context;
@@ -8,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddScoped<IDatabaseReadinessProbe, DatabaseReadinessProbe>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddPermissionAuthorization();
@@ -27,11 +30,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }))
-    .WithName("GetHealth");
+app.MapHealthEndpoints();
 app.MapPositionEndpoints();
 
 await app.RunAsync();
