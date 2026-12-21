@@ -4,6 +4,7 @@ using HRManager.Tests.Support;
 
 namespace HRManager.Tests.Unit.Application;
 
+[Trait("Category", "Unit")]
 public class CreateEmployeeHandlerTests
 {
     [Fact]

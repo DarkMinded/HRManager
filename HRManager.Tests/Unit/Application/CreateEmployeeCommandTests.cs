@@ -2,6 +2,7 @@ using HRManager.Application.Commands;
 
 namespace HRManager.Tests.Unit.Application;
 
+[Trait("Category", "Unit")]
 public class CreateEmployeeCommandTests
 {
     [Fact]

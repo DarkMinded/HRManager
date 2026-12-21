@@ -1,6 +1,8 @@
 # .NET
 bin/
 obj/
+TestResults/
+*.feature.cs
 *.user
 *.suo
 *.userosscache
