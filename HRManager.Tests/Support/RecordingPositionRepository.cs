@@ -23,6 +23,16 @@ internal sealed class RecordingPositionRepository : IPositionRepository
         return Task.FromResult(active);
     }
 
+    public Task<IReadOnlyList<Position>> GetDeletedAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Position> deleted = Items
+            .Where(position => position.IsDeleted)
+            .OrderBy(position => position.HierarchicalLevel)
+            .ThenBy(position => position.Name)
+            .ToList();
+        return Task.FromResult(deleted);
+    }
+
     public Task AddAsync(Position position, CancellationToken cancellationToken = default)
     {
         Items.Add(position);

@@ -174,7 +174,7 @@ public class PositionHandlersTests
             TestContext.Current.CancellationToken);
         Assert.True(deleted.IsSuccess);
         Assert.True(position.IsDeleted);
-        Assert.Null(await host.Positions.GetByIdAsync(position.Id));
+        Assert.Null(await host.Positions.GetByIdAsync(position.Id, TestContext.Current.CancellationToken));
 
         var missingDelete = await host.Mediator.Send(
             new DeletePositionCommand { Id = Guid.NewGuid() },
@@ -191,7 +191,7 @@ public class PositionHandlersTests
             TestContext.Current.CancellationToken);
         Assert.True(restored.IsSuccess);
         Assert.False(position.IsDeleted);
-        Assert.NotNull(await host.Positions.GetByIdAsync(position.Id));
+        Assert.NotNull(await host.Positions.GetByIdAsync(position.Id, TestContext.Current.CancellationToken));
 
         var idempotentRestore = await host.Mediator.Send(
             new RestorePositionCommand { Id = position.Id },
@@ -207,5 +207,29 @@ public class PositionHandlersTests
             new RestorePositionCommand { Id = Guid.Empty },
             TestContext.Current.CancellationToken);
         Assert.Equal(ResultErrorType.Validation, Assert.Single(invalidRestore.Errors).Type);
+    }
+
+    [Fact]
+    public async Task GetDeletedPositionsRequiresExecutePermissionAndReturnsDeletedPositions()
+    {
+        using var host = new TestApplicationHost();
+        host.Authorize(PermissionCatalog.PositionsRead);
+        var deleted = new Position("Developer", "Builds software", 2);
+        deleted.SoftDelete(TestApplicationHost.UtcNow.UtcDateTime);
+        host.Positions.Items.Add(deleted);
+        host.Positions.Items.Add(new Position("Designer", "Creates visuals", 1));
+
+        var forbidden = await host.Mediator.Send(
+            new GetDeletedPositionsQuery(),
+            TestContext.Current.CancellationToken);
+        Assert.True(forbidden.IsForbidden);
+
+        host.Authorize(PermissionCatalog.PositionsExecute);
+        var result = await host.Mediator.Send(
+            new GetDeletedPositionsQuery(),
+            TestContext.Current.CancellationToken);
+        Assert.True(result.IsSuccess);
+        var position = Assert.Single(result.Value!);
+        Assert.Equal("Developer", position.Name);
     }
 }

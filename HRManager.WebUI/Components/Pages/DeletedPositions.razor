@@ -1,0 +1,82 @@
+@page "/positions/deleted"
+@attribute [Authorize(Policy = PermissionCatalog.PositionsExecute)]
+@rendermode InteractiveServer
+@inject IMediator Mediator
+
+<PageTitle>Deleted positions</PageTitle>
+
+<h1>Deleted positions</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+@if (_items is null)
+{
+    <p>Loading deleted positions...</p>
+}
+else if (_items.Count == 0)
+{
+    <p>No deleted positions.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Level</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var position in _items)
+            {
+                <tr>
+                    <td>@position.Name</td>
+                    <td>@position.Description</td>
+                    <td>@position.HierarchicalLevel</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-success" @onclick="() => RestoreAsync(position.Id)">Restore</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a href="/positions" class="btn btn-secondary">Back to positions</a>
+
+@code {
+    private IReadOnlyList<PositionDto>? _items;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Mediator.Send(new GetDeletedPositionsQuery());
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _items = result.Value;
+    }
+
+    private async Task RestoreAsync(Guid id)
+    {
+        var result = await Mediator.Send(new RestorePositionCommand { Id = id });
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _error = null;
+        await LoadAsync();
+    }
+}

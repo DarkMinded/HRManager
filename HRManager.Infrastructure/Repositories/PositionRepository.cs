@@ -36,6 +36,17 @@ public class PositionRepository : IPositionRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Position>> GetDeletedAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Positions
+            .IgnoreQueryFilters()
+            .Where(position => position.IsDeleted)
+            .AsNoTracking()
+            .OrderBy(position => position.HierarchicalLevel)
+            .ThenBy(position => position.Name)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Position position, CancellationToken cancellationToken = default)
     {
         await _context.Positions.AddAsync(position, cancellationToken);

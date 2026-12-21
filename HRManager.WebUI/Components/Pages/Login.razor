@@ -1,0 +1,68 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@inject IPortalAuthentication Authentication
+@inject NavigationManager NavigationManager
+
+<PageTitle>Sign in</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <h1>Sign in</h1>
+        @if (!string.IsNullOrWhiteSpace(Error))
+        {
+            <div class="alert alert-danger">@Error</div>
+        }
+        <EditForm Model="Input!" method="post" OnSubmit="SignInAsync" FormName="login">
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <InputText id="email" class="form-control" @bind-Value="Input!.Email" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+                <InputText id="password" type="password" class="form-control" @bind-Value="Input!.Password" />
+            </div>
+            <button type="submit" class="btn btn-primary">Sign in</button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    public LoginInput? Input { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    public string? Error { get; set; }
+
+    protected override void OnInitialized() => Input ??= new LoginInput();
+
+    private async Task SignInAsync(EditContext _)
+    {
+        Input ??= new LoginInput();
+        if (string.IsNullOrWhiteSpace(Input.Email) || string.IsNullOrWhiteSpace(Input.Password))
+        {
+            Error = "Email and password are required.";
+            return;
+        }
+
+        if (!await Authentication.SignInAsync(Input.Email, Input.Password))
+        {
+            Error = "Invalid email or password.";
+            return;
+        }
+
+        var target = !string.IsNullOrWhiteSpace(ReturnUrl)
+            && ReturnUrl.StartsWith('/')
+            && !ReturnUrl.StartsWith("//")
+            ? ReturnUrl
+            : "/positions";
+        NavigationManager.NavigateTo(target, forceLoad: true);
+    }
+
+    public sealed class LoginInput
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}

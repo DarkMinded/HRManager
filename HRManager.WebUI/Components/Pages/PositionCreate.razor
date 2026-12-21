@@ -1,0 +1,69 @@
+@page "/positions/new"
+@attribute [Authorize(Policy = PermissionCatalog.PositionsWrite)]
+@rendermode InteractiveServer
+@inject IMediator Mediator
+@inject NavigationManager NavigationManager
+
+<PageTitle>New position</PageTitle>
+
+<h1>New position</h1>
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">
+            @foreach (var error in _errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+<EditForm Model="_model" OnSubmit="CreateAsync">
+    <div class="mb-3">
+        <label class="form-label" for="name">Name</label>
+        <InputText id="name" class="form-control" @bind-Value="_model.Name" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <InputText id="description" class="form-control" @bind-Value="_model.Description" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="level">Hierarchical level</label>
+        <InputNumber id="level" class="form-control" @bind-Value="_model.HierarchicalLevel" />
+    </div>
+    <button type="submit" class="btn btn-primary">Create</button>
+    <a href="/positions" class="btn btn-secondary">Cancel</a>
+</EditForm>
+
+@code {
+    private readonly PositionModel _model = new();
+    private readonly List<string> _errors = [];
+
+    private async Task CreateAsync(EditContext _)
+    {
+        _errors.Clear();
+        var result = await Mediator.Send(new CreatePositionCommand
+        {
+            Name = _model.Name,
+            Description = _model.Description,
+            HierarchicalLevel = _model.HierarchicalLevel
+        });
+
+        if (!result.IsSuccess)
+        {
+            _errors.AddRange(result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        NavigationManager.NavigateTo("/positions");
+    }
+
+    private sealed class PositionModel
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public int HierarchicalLevel { get; set; }
+    }
+}

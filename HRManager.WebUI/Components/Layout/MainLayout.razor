@@ -1,0 +1,35 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page">
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-light bg-light border-bottom mb-3">
+            <div class="container">
+                <a class="navbar-brand" href="/">HRManager</a>
+                <div class="navbar-nav me-auto">
+                    <a class="nav-link" href="/positions">Positions</a>
+                    <a class="nav-link" href="/positions/new">New position</a>
+                    <a class="nav-link" href="/positions/deleted">Deleted positions</a>
+                </div>
+                <AuthorizeView>
+                    <Authorized>
+                        <span class="navbar-text me-2">@context.User.Identity?.Name</span>
+                        <a class="btn btn-sm btn-outline-secondary" href="/logout">Sign out</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="btn btn-sm btn-outline-primary" href="/login">Sign in</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

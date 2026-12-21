@@ -6,11 +6,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace HRManager.Tests.Integration.Api;
 
 [Trait("Category", "Integration")]
-public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<HRManager.API.ApiEntryPoint>>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly WebApplicationFactory<HRManager.API.ApiEntryPoint> _factory;
 
-    public HealthEndpointTests(WebApplicationFactory<Program> factory)
+    public HealthEndpointTests(WebApplicationFactory<HRManager.API.ApiEntryPoint> factory)
     {
         _factory = factory;
     }

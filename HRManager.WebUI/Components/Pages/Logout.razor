@@ -1,0 +1,26 @@
+@page "/logout"
+@attribute [Authorize]
+@inject IPortalAuthentication Authentication
+@inject NavigationManager NavigationManager
+
+<PageTitle>Sign out</PageTitle>
+
+<h1>Sign out</h1>
+<EditForm Model="Input!" method="post" OnSubmit="SignOutAsync" FormName="logout">
+    <button type="submit" class="btn btn-primary">Sign out</button>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm]
+    public LogoutInput? Input { get; set; }
+
+    protected override void OnInitialized() => Input ??= new LogoutInput();
+
+    private async Task SignOutAsync(EditContext _)
+    {
+        await Authentication.SignOutAsync();
+        NavigationManager.NavigateTo("/login", forceLoad: true);
+    }
+
+    public sealed class LogoutInput;
+}

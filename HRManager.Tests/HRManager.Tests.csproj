@@ -33,6 +33,7 @@
     <ProjectReference Include="..\HRManager.Infrastructure\HRManager.Infrastructure.csproj" />
     <ProjectReference Include="..\HRManager.Infrastructure.Postgres\HRManager.Infrastructure.Postgres.csproj" />
     <ProjectReference Include="..\HRManager.Infrastructure.SqlServer\HRManager.Infrastructure.SqlServer.csproj" />
+    <ProjectReference Include="..\HRManager.WebUI\HRManager.WebUI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

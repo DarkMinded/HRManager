@@ -1,3 +1,4 @@
+using HRManager.API.Endpoints;
 using HRManager.Application;
 using HRManager.Infrastructure;
 using HRManager.Infrastructure.Context;
@@ -26,8 +27,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }))
     .WithName("GetHealth");
+app.MapPositionEndpoints();
 
 await app.RunAsync();
 
