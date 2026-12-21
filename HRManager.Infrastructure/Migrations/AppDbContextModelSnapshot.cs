@@ -24,17 +24,15 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.BaseSalary", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                        .HasColumnType("uuid");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
 
-                    b.Property<long>("ContractId")
-                        .HasColumnType("bigint");
-
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid");
 
                     b.Property<decimal>("Money")
                         .HasPrecision(18, 2)
@@ -56,11 +54,11 @@ namespace HRManager.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<long>("ContactTypeId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("ContactTypeId")
+                        .HasColumnType("uuid");
 
-                    b.Property<long?>("EmployeeId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("EmployeeId")
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean");
@@ -80,11 +78,9 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.ContactType", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -97,14 +93,12 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.Contract", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                        .HasColumnType("uuid");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("LastSaved")
                         .HasColumnType("timestamp with time zone");
@@ -126,18 +120,16 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.Department", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<long?>("HeadOfDepartmentId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("HeadOfDepartmentId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -153,30 +145,28 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.Document", b =>
                 {
-                    b.Property<long>("DocId")
+                    b.Property<Guid>("DocId")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("DocId"));
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreateDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<long>("CreatedById")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("FullPath")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<long?>("HREventId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("HREventId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<long>("LastModifiedById")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("LastModifiedById")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Notes")
                         .HasColumnType("text");
@@ -190,17 +180,15 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.Employee", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("BirthDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<long?>("DepartmentId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("HireDate")
                         .HasColumnType("timestamp with time zone");
@@ -209,8 +197,8 @@ namespace HRManager.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<long?>("PositionId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid?>("PositionId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("SocialSecurityNumber")
                         .HasColumnType("text");
@@ -232,20 +220,18 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.HREvent", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                        .HasColumnType("uuid");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("EmployeeId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("EndDateTime")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<long>("EventTypeId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("EventTypeId")
+                        .HasColumnType("uuid");
 
                     b.Property<decimal>("Money")
                         .HasPrecision(18, 2)
@@ -268,11 +254,9 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.HREventType", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Color")
                         .IsRequired()
@@ -296,11 +280,9 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.Position", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Description")
                         .IsRequired()
