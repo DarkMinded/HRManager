@@ -1,0 +1,89 @@
+using HRManager.Application;
+using HRManager.Application.Common;
+using HRManager.Application.Security;
+using HRManager.Domain.Interfaces;
+using MediatR;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HRManager.Tests.Support;
+
+internal sealed class FakeCurrentUser : ICurrentUser
+{
+    public Guid? UserId { get; set; }
+    public string? UserName { get; set; }
+    public bool IsAuthenticated => UserId.HasValue;
+}
+
+internal sealed class FakePermissionService : IPermissionService
+{
+    private readonly HashSet<(Guid UserId, string PermissionKey)> _grants = [];
+
+    public void Grant(Guid userId, string permissionKey) => _grants.Add((userId, permissionKey));
+
+    public Task<bool> HasPermissionAsync(Guid userId, string permissionKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_grants.Contains((userId, permissionKey)));
+}
+
+internal sealed class RecordingAuditWriter : IAuditWriter
+{
+    public List<AuditLogEntry> Entries { get; } = [];
+
+    public Task WriteAsync(AuditLogEntry entry, CancellationToken cancellationToken = default)
+    {
+        Entries.Add(entry);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FixedTimeProvider : TimeProvider
+{
+    private readonly DateTimeOffset _utcNow;
+
+    public FixedTimeProvider(DateTimeOffset utcNow)
+    {
+        _utcNow = utcNow;
+    }
+
+    public override DateTimeOffset GetUtcNow() => _utcNow;
+}
+
+internal sealed class TestApplicationHost : IDisposable
+{
+    public static readonly DateTimeOffset UtcNow = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+
+    private readonly ServiceProvider _services;
+
+    public TestApplicationHost()
+    {
+        var services = new ServiceCollection();
+        services.AddApplication();
+        services.AddMediatR(configuration =>
+            configuration.RegisterServicesFromAssembly(typeof(TestApplicationHost).Assembly));
+        services.AddSingleton<IEmployeeRepository>(Employees);
+        services.AddSingleton<ICurrentUser>(CurrentUser);
+        services.AddSingleton<IPermissionService>(Permissions);
+        services.AddSingleton<IAuditWriter>(Audit);
+        services.AddSingleton<TimeProvider>(new FixedTimeProvider(UtcNow));
+        _services = services.BuildServiceProvider();
+    }
+
+    public RecordingEmployeeRepository Employees { get; } = new();
+    public RecordingAuditWriter Audit { get; } = new();
+    public FakeCurrentUser CurrentUser { get; } = new();
+    public FakePermissionService Permissions { get; } = new();
+    public IMediator Mediator => _services.GetRequiredService<IMediator>();
+
+    public Guid Authorize(params string[] permissionKeys)
+    {
+        var userId = Guid.NewGuid();
+        CurrentUser.UserId = userId;
+        CurrentUser.UserName = "test-user@example.com";
+
+        foreach (var permissionKey in permissionKeys)
+            Permissions.Grant(userId, permissionKey);
+
+        return userId;
+    }
+
+    public void Dispose() => _services.Dispose();
+}

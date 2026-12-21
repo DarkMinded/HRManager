@@ -69,7 +69,7 @@ public sealed class PositionRepositoryTests
         {
             await context.Database.MigrateAsync(cancellationToken);
             var repository = new PositionRepository(context);
-            await repository.AddAsync(new Position("Developer", "Builds software", 2));
+            await repository.AddAsync(new Position("Developer", "Builds software", 2), cancellationToken);
 
             var stored = await context.Positions.SingleAsync(cancellationToken);
             positionId = stored.Id;
@@ -82,30 +82,30 @@ public sealed class PositionRepositoryTests
         await using (var context = new AppDbContext(options))
         {
             var repository = new PositionRepository(context);
-            var position = await repository.GetByIdAsync(positionId);
+            var position = await repository.GetByIdAsync(positionId, cancellationToken);
             Assert.NotNull(position);
 
             position.ChangeName("Senior Developer");
             position.ChangeHierarchicalLevel(3);
-            await repository.UpdateAsync(position);
+            await repository.UpdateAsync(position, cancellationToken);
         }
 
         await using (var context = new AppDbContext(options))
         {
             var repository = new PositionRepository(context);
-            var updated = await repository.GetByIdAsync(positionId);
+            var updated = await repository.GetByIdAsync(positionId, cancellationToken);
             Assert.NotNull(updated);
             Assert.Equal("Senior Developer", updated.Name);
             Assert.Equal(3, updated.HierarchicalLevel);
-            Assert.Single(await repository.GetAllAsync());
+            Assert.Single(await repository.GetAllAsync(cancellationToken));
 
-            await repository.RemoveAsync(positionId);
+            await repository.RemoveAsync(positionId, cancellationToken);
         }
 
         await using (var context = new AppDbContext(options))
         {
             var repository = new PositionRepository(context);
-            Assert.Null(await repository.GetByIdAsync(positionId));
+            Assert.Null(await repository.GetByIdAsync(positionId, cancellationToken));
         }
     }
 }

@@ -4,9 +4,9 @@ namespace HRManager.Domain.Interfaces;
 
 public interface IEmployeeRepository
 {
-    Task<Employee?> GetByIdAsync(Guid id);
-    Task<IEnumerable<Employee>> GetAllAsync();
-    Task AddAsync(Employee employee);
-    Task UpdateAsync(Employee employee);
-    Task RemoveAsync(Guid id);
+    Task<Employee?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IEnumerable<Employee>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task AddAsync(Employee employee, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Employee employee, CancellationToken cancellationToken = default);
+    Task RemoveAsync(Guid id, CancellationToken cancellationToken = default);
 }

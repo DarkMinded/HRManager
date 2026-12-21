@@ -1,0 +1,79 @@
+using HRManager.Domain.Entities;
+using MediatR;
+
+namespace HRManager.Application.Common.Behaviors;
+
+public sealed class AuditBehavior<TRequest, TResponse>
+    : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : notnull
+    where TResponse : Result
+{
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditWriter _auditWriter;
+    private readonly TimeProvider _timeProvider;
+
+    public AuditBehavior(
+        ICurrentUser currentUser,
+        IAuditWriter auditWriter,
+        TimeProvider timeProvider)
+    {
+        _currentUser = currentUser;
+        _auditWriter = auditWriter;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task<TResponse> Handle(
+        TRequest request,
+        RequestHandlerDelegate<TResponse> next,
+        CancellationToken cancellationToken)
+    {
+        if (request is not IAuditedRequest audited)
+            return await next(cancellationToken);
+
+        TResponse result;
+        try
+        {
+            result = await next(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            await WriteAuditAsync(
+                audited,
+                AuditOutcome.Failure,
+                $"{exception.GetType().Name}: {exception.Message}",
+                cancellationToken);
+            throw;
+        }
+
+        var details = result.IsSuccess
+            ? null
+            : string.Join("; ", result.Errors.Select(error => error.Message));
+
+        await WriteAuditAsync(
+            audited,
+            result.IsSuccess ? AuditOutcome.Success : AuditOutcome.Failure,
+            details,
+            cancellationToken);
+
+        return result;
+    }
+
+    private Task WriteAuditAsync(
+        IAuditedRequest audited,
+        AuditOutcome outcome,
+        string? details,
+        CancellationToken cancellationToken)
+    {
+        return _auditWriter.WriteAsync(
+            new AuditLogEntry(
+                Action: audited.AuditAction,
+                EntityType: audited.EntityType,
+                EntityId: null,
+                Outcome: outcome,
+                Details: details,
+                UserId: _currentUser.UserId,
+                UserName: _currentUser.UserName,
+                OccurredAtUtc: _timeProvider.GetUtcNow().UtcDateTime),
+            cancellationToken);
+    }
+}

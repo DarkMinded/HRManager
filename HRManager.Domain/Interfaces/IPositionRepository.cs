@@ -4,9 +4,9 @@ namespace HRManager.Domain.Interfaces;
 
 public interface IPositionRepository
 {
-    Task<Position?> GetByIdAsync(Guid id);
-    Task<IEnumerable<Position>> GetAllAsync();
-    Task AddAsync(Position position);
-    Task UpdateAsync(Position position);
-    Task RemoveAsync(Guid id);
+    Task<Position?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Position>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task AddAsync(Position position, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Position position, CancellationToken cancellationToken = default);
+    Task RemoveAsync(Guid id, CancellationToken cancellationToken = default);
 }

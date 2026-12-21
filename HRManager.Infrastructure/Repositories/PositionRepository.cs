@@ -14,35 +14,39 @@ public class PositionRepository : IPositionRepository
         _context = context;
     }
 
-    public async Task<Position?> GetByIdAsync(Guid id)
+    public async Task<Position?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.Positions.FindAsync(id);
+        return await _context.Positions.FindAsync([id], cancellationToken);
     }
 
-    public async Task<IEnumerable<Position>> GetAllAsync()
+    public async Task<IReadOnlyList<Position>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _context.Positions.ToListAsync();
+        return await _context.Positions
+            .AsNoTracking()
+            .OrderBy(position => position.HierarchicalLevel)
+            .ThenBy(position => position.Name)
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task AddAsync(Position position)
+    public async Task AddAsync(Position position, CancellationToken cancellationToken = default)
     {
-        await _context.Positions.AddAsync(position);
-        await _context.SaveChangesAsync();
+        await _context.Positions.AddAsync(position, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task UpdateAsync(Position position)
+    public async Task UpdateAsync(Position position, CancellationToken cancellationToken = default)
     {
         _context.Positions.Update(position);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task RemoveAsync(Guid id)
+    public async Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var position = await _context.Positions.FindAsync(id);
+        var position = await _context.Positions.FindAsync([id], cancellationToken);
         if (position != null)
         {
             _context.Positions.Remove(position);
-            await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 }
