@@ -34,11 +34,15 @@ Coverage is written to `TestResults/` as Cobertura XML (`coverage.cobertura.xml`
 
 Excluded from the gate: EF migrations, generated/designer files, `obj/` output, and composition roots (`Program.cs`).
 The local loop enforces Domain and Application gates because integration tests are excluded there; the remote
-full-suite run enforces all three gates. Run the gate manually with:
+full-suite run enforces all three gates. A committed ratchet baseline in `scripts/coverage-baseline.env` also fails
+the gate if coverage drops below the last accepted values. After intentionally improving coverage, raise the
+baseline from a passing run:
 
 ```bash
 ./scripts/check-coverage.sh
 COVERAGE_SCOPE=local ./scripts/check-coverage.sh
+UPDATE_COVERAGE_BASELINE=1 ./scripts/test.sh
+UPDATE_COVERAGE_BASELINE=1 ./scripts/test-remote.sh
 ```
 
 ## Full remote suite
