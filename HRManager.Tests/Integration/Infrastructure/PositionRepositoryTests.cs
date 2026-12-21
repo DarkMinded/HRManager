@@ -24,7 +24,7 @@ public sealed class PositionRepositoryTests
                 .UseNpgsql(container.GetConnectionString())
                 .Options;
 
-            long positionId;
+            Guid positionId;
             await using (var context = new AppDbContext(options))
             {
                 await context.Database.MigrateAsync(cancellationToken);
@@ -38,7 +38,7 @@ public sealed class PositionRepositoryTests
 
                 var stored = await context.Positions.SingleAsync(cancellationToken);
                 positionId = stored.Id;
-                Assert.True(positionId > 0);
+                Assert.NotEqual(Guid.Empty, positionId);
                 Assert.Equal("Developer", stored.Name);
                 Assert.Equal("Builds software", stored.Description);
                 Assert.Equal(2, stored.HierarchicalLevel);
