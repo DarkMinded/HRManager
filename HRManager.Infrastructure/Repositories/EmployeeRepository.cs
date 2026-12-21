@@ -21,7 +21,7 @@ public class EmployeeRepository : IEmployeeRepository
             .SingleOrDefaultAsync(employee => employee.Id == id, cancellationToken);
     }
 
-    public async Task<IEnumerable<Employee>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Employee>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Employees
             .AsNoTracking()

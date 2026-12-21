@@ -29,6 +29,7 @@ All entity IDs and foreign keys are `Guid`/`Guid?`. Every domain entity inherits
   Default role permissions are defined in `HRManager.Application/Security/PermissionCatalog.cs`.
 - Basic audit logging records mutations, authorization denials, failures, and security-relevant events through `IAuditWriter`.
 - PostgreSQL is the default deployment provider; SQL Server is supported through `Database:Provider=SqlServer`.
+- Repository methods accept and forward `CancellationToken`. Read-only list queries use `AsNoTracking()` and return `IReadOnlyList<T>`; tracked lookups are reserved for commands that mutate an entity.
 
 ## Local development
 

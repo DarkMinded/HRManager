@@ -97,7 +97,10 @@ public sealed class PositionRepositoryTests
             Assert.NotNull(updated);
             Assert.Equal("Senior Developer", updated.Name);
             Assert.Equal(3, updated.HierarchicalLevel);
-            Assert.Single(await repository.GetAllAsync(cancellationToken));
+            context.ChangeTracker.Clear();
+            var all = await repository.GetAllAsync(cancellationToken);
+            Assert.Single(all);
+            Assert.Empty(context.ChangeTracker.Entries<Position>());
 
             await repository.RemoveAsync(positionId, cancellationToken);
         }

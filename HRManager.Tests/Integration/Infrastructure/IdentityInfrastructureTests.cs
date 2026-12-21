@@ -149,7 +149,10 @@ public sealed class IdentityInfrastructureTests
             storedEmployee.ChangeName("Jane Smith");
             await employeeRepository.UpdateAsync(storedEmployee, cancellationToken);
             Assert.Equal("Jane Smith", (await employeeRepository.GetByIdAsync(employee.Id, cancellationToken))!.Name);
-            Assert.Single(await employeeRepository.GetAllAsync(cancellationToken));
+            context.ChangeTracker.Clear();
+            IReadOnlyList<Employee> employees = await employeeRepository.GetAllAsync(cancellationToken);
+            Assert.Single(employees);
+            Assert.Empty(context.ChangeTracker.Entries<Employee>());
 
             await employeeRepository.RemoveAsync(employee.Id, cancellationToken);
             Assert.Null(await employeeRepository.GetByIdAsync(employee.Id, cancellationToken));

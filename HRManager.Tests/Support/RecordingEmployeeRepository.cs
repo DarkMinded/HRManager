@@ -10,8 +10,8 @@ internal sealed class RecordingEmployeeRepository : IEmployeeRepository
     public Task<Employee?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult<Employee?>(null);
 
-    public Task<IEnumerable<Employee>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IEnumerable<Employee>>([]);
+    public Task<IReadOnlyList<Employee>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Employee>>([]);
 
     public Task AddAsync(Employee employee, CancellationToken cancellationToken = default)
     {
