@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<!-- Only target platforms whose workloads are available on the host OS. -->
@@ -16,6 +16,8 @@
 		<OutputType>Exe</OutputType>
 		<RootNamespace>HRManager.UI</RootNamespace>
 		<UseMaui>true</UseMaui>
+		<!-- MAUI package versions are coupled to the installed workload. -->
+		<ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
 		<SingleProject>true</SingleProject>
 
 		<!-- Display name -->
