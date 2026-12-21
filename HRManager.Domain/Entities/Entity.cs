@@ -35,6 +35,9 @@ public abstract class Entity
         IsDeleted = false;
     }
 
+    protected static DateTime NormalizeUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
     private static void EnsureUtc(DateTime utcNow)
     {
         if (utcNow.Kind != DateTimeKind.Utc)

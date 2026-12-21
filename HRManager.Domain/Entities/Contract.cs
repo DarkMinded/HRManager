@@ -22,7 +22,7 @@ public class Contract : Entity
         RelativePath = relativePath.Trim();
         MimeType = mimeType.Trim();
         EmployeeId = employeeId;
-        LastSaved = lastSaved;
+        LastSaved = NormalizeUtc(lastSaved);
     }
 
     public string RelativePath { get; private set; } = string.Empty;
@@ -34,6 +34,6 @@ public class Contract : Entity
 
     public void MarkSaved(DateTime lastSaved)
     {
-        LastSaved = lastSaved;
+        LastSaved = NormalizeUtc(lastSaved);
     }
 }

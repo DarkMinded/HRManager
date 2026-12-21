@@ -18,7 +18,7 @@ public abstract class Person : Entity
     protected Person(string name, DateTime birthDate)
     {
         ChangeName(name);
-        BirthDate = birthDate;
+        BirthDate = NormalizeUtc(birthDate);
     }
 
     public void ChangeName(string name)

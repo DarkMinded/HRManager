@@ -1,10 +1,12 @@
 using System.Linq.Expressions;
 using HRManager.Domain.Entities;
+using HRManager.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace HRManager.Infrastructure.Context;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
@@ -21,12 +23,15 @@ public class AppDbContext : DbContext
     public DbSet<HREvent> HREvents { get; set; } = null!;
     public DbSet<Document> Documents { get; set; } = null!;
     public DbSet<BaseSalary> BaseSalaries { get; set; } = null!;
+    public DbSet<Permission> Permissions { get; set; } = null!;
+    public DbSet<RolePermission> RolePermissions { get; set; } = null!;
+    public DbSet<AuditLog> AuditLogs { get; set; } = null!;
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(builder);
 
-        modelBuilder.Entity<Employee>(entity =>
+        builder.Entity<Employee>(entity =>
         {
             entity.ToTable("Employees");
             entity.HasKey(e => e.Id);
@@ -43,7 +48,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        modelBuilder.Entity<Position>(entity =>
+        builder.Entity<Position>(entity =>
         {
             entity.ToTable("Positions");
             entity.HasKey(p => p.Id);
@@ -51,7 +56,7 @@ public class AppDbContext : DbContext
             entity.Property(p => p.Description).IsRequired();
         });
 
-        modelBuilder.Entity<Department>(entity =>
+        builder.Entity<Department>(entity =>
         {
             entity.ToTable("Departments");
             entity.HasKey(d => d.Id);
@@ -64,14 +69,14 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
-        modelBuilder.Entity<ContactType>(entity =>
+        builder.Entity<ContactType>(entity =>
         {
             entity.ToTable("ContactTypes");
             entity.HasKey(c => c.Id);
             entity.Property(c => c.Name).IsRequired();
         });
 
-        modelBuilder.Entity<Contact>(entity =>
+        builder.Entity<Contact>(entity =>
         {
             entity.ToTable("Contacts");
             entity.HasKey(c => c.Id);
@@ -88,7 +93,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<Contract>(entity =>
+        builder.Entity<Contract>(entity =>
         {
             entity.ToTable("Contracts");
             entity.HasKey(c => c.Id);
@@ -101,7 +106,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<BaseSalary>(entity =>
+        builder.Entity<BaseSalary>(entity =>
         {
             entity.ToTable("BaseSalaries");
             entity.HasKey(b => b.Id);
@@ -118,7 +123,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<HREventType>(entity =>
+        builder.Entity<HREventType>(entity =>
         {
             entity.ToTable("HREventTypes");
             entity.HasKey(t => t.Id);
@@ -127,7 +132,7 @@ public class AppDbContext : DbContext
             entity.Property(t => t.Color).IsRequired();
         });
 
-        modelBuilder.Entity<HREvent>(entity =>
+        builder.Entity<HREvent>(entity =>
         {
             entity.ToTable("HREvents");
             entity.HasKey(e => e.Id);
@@ -144,7 +149,7 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<Document>(entity =>
+        builder.Entity<Document>(entity =>
         {
             entity.ToTable("Documents");
             entity.HasKey(d => d.Id);
@@ -156,7 +161,43 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        builder.Entity<Permission>(entity =>
+        {
+            entity.ToTable("Permissions");
+            entity.HasKey(permission => permission.Id);
+            entity.Property(permission => permission.Key).IsRequired();
+            entity.Property(permission => permission.Resource).IsRequired();
+            entity.Property(permission => permission.Description).IsRequired();
+            entity.HasIndex(permission => permission.Key).IsUnique();
+        });
+
+        builder.Entity<RolePermission>(entity =>
+        {
+            entity.ToTable("RolePermissions");
+            entity.HasKey(rolePermission => rolePermission.Id);
+            entity.HasIndex(rolePermission => new { rolePermission.RoleId, rolePermission.PermissionId }).IsUnique();
+
+            entity.HasOne(rolePermission => rolePermission.Permission)
+                .WithMany()
+                .HasForeignKey(rolePermission => rolePermission.PermissionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<ApplicationRole>()
+                .WithMany()
+                .HasForeignKey(rolePermission => rolePermission.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AuditLog>(entity =>
+        {
+            entity.ToTable("AuditLogs");
+            entity.HasKey(auditLog => auditLog.Id);
+            entity.Property(auditLog => auditLog.Action).IsRequired();
+            entity.Property(auditLog => auditLog.EntityType).IsRequired();
+            entity.HasIndex(auditLog => auditLog.CreatedAtUtc);
+        });
+
+        foreach (var entityType in builder.Model.GetEntityTypes())
         {
             if (!typeof(Entity).IsAssignableFrom(entityType.ClrType))
                 continue;
@@ -164,7 +205,7 @@ public class AppDbContext : DbContext
             var parameter = Expression.Parameter(entityType.ClrType, "entity");
             var isDeleted = Expression.Property(parameter, nameof(Entity.IsDeleted));
             var filter = Expression.Lambda(Expression.Not(isDeleted), parameter);
-            modelBuilder.Entity(entityType.ClrType).HasQueryFilter(filter);
+            builder.Entity(entityType.ClrType).HasQueryFilter(filter);
         }
     }
 

@@ -1,4 +1,11 @@
+using HRManager.Application.Common;
+using HRManager.Application.Security;
+using HRManager.Domain.Interfaces;
 using HRManager.Infrastructure.Context;
+using HRManager.Infrastructure.Identity;
+using HRManager.Infrastructure.Repositories;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +31,9 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
+        services.AddLogging();
+        services.AddHttpContextAccessor();
+
         services.AddDbContext<AppDbContext>(options =>
         {
             switch (provider)
@@ -38,6 +48,36 @@ public static class DependencyInjection
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported database provider '{providerName}'.");
+            }
+        });
+
+        services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.SignIn.RequireConfirmedAccount = false;
+            })
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddDefaultTokenProviders();
+
+        services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
+        services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<IPositionRepository, PositionRepository>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddPermissionAuthorization(this IServiceCollection services)
+    {
+        services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddAuthorization(options =>
+        {
+            foreach (var permission in PermissionCatalog.All)
+            {
+                options.AddPolicy(
+                    permission.Key,
+                    policy => policy.Requirements.Add(new PermissionRequirement(permission.Key)));
             }
         });
 

@@ -1,0 +1,126 @@
+using HRManager.Application.Security;
+using HRManager.Domain.Entities;
+using HRManager.Infrastructure.Context;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HRManager.Infrastructure.Identity;
+
+public sealed record SeedOptions(string? AdminEmail = null, string? AdminPassword = null, string? AdminDisplayName = null);
+
+public static class IdentitySeeder
+{
+    public static async Task SeedAsync(
+        IServiceProvider services,
+        SeedOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var scope = services.CreateScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var roles = new Dictionary<string, ApplicationRole>(StringComparer.OrdinalIgnoreCase);
+        foreach (var roleName in PermissionCatalog.Roles)
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role is null)
+            {
+                role = new ApplicationRole(roleName);
+                var roleResult = await roleManager.CreateAsync(role);
+                EnsureSucceeded(roleResult, $"create role '{roleName}'");
+            }
+
+            roles[roleName] = role;
+        }
+
+        var existingPermissions = await context.Permissions.ToListAsync(cancellationToken);
+        var permissionsByKey = existingPermissions.ToDictionary(permission => permission.Key, StringComparer.Ordinal);
+        foreach (var definition in PermissionCatalog.All)
+        {
+            if (permissionsByKey.ContainsKey(definition.Key))
+                continue;
+
+            var permission = new Permission(definition.Resource, definition.Action, definition.Description);
+            await context.Permissions.AddAsync(permission, cancellationToken);
+            permissionsByKey[permission.Key] = permission;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        var existingRolePermissions = await context.RolePermissions
+            .Select(rolePermission => new { rolePermission.RoleId, rolePermission.PermissionId })
+            .ToListAsync(cancellationToken);
+        var existingPairs = existingRolePermissions
+            .Select(pair => (pair.RoleId, pair.PermissionId))
+            .ToHashSet();
+
+        foreach (var roleName in PermissionCatalog.Roles)
+        {
+            var role = roles[roleName];
+            foreach (var permissionKey in PermissionCatalog.DefaultPermissionsFor(roleName))
+            {
+                var permission = permissionsByKey[permissionKey];
+                if (existingPairs.Contains((role.Id, permission.Id)))
+                    continue;
+
+                await context.RolePermissions.AddAsync(
+                    new RolePermission(role.Id, permission.Id),
+                    cancellationToken);
+                existingPairs.Add((role.Id, permission.Id));
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        if (options is not null && !string.IsNullOrWhiteSpace(options.AdminEmail))
+        {
+            var adminEmail = options.AdminEmail.Trim();
+            var user = await userManager.FindByEmailAsync(adminEmail);
+            if (user is null)
+            {
+                if (string.IsNullOrWhiteSpace(options.AdminPassword))
+                    throw new InvalidOperationException("Seed admin password is required to create the admin user.");
+
+                user = new ApplicationUser
+                {
+                    UserName = adminEmail,
+                    Email = adminEmail,
+                    EmailConfirmed = true,
+                    DisplayName = options.AdminDisplayName ?? "Administrator"
+                };
+
+                var createResult = await userManager.CreateAsync(user, options.AdminPassword);
+                EnsureSucceeded(createResult, "create seed admin user");
+            }
+
+            if (!await userManager.IsInRoleAsync(user, PermissionCatalog.AdminRole))
+            {
+                var roleResult = await userManager.AddToRoleAsync(user, PermissionCatalog.AdminRole);
+                EnsureSucceeded(roleResult, "assign admin role to seed admin user");
+            }
+        }
+    }
+
+    public static Task SeedAsync(
+        IServiceProvider services,
+        IConfiguration configuration,
+        CancellationToken cancellationToken = default)
+    {
+        var email = configuration["Seed:AdminEmail"];
+        var password = configuration["Seed:AdminPassword"];
+        var displayName = configuration["Seed:AdminDisplayName"];
+        return SeedAsync(services, new SeedOptions(email, password, displayName), cancellationToken);
+    }
+
+    private static void EnsureSucceeded(IdentityResult result, string operation)
+    {
+        if (result.Succeeded)
+            return;
+
+        var errors = string.Join("; ", result.Errors.Select(error => error.Description));
+        throw new InvalidOperationException($"Failed to {operation}: {errors}");
+    }
+}

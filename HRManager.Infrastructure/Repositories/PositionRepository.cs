@@ -16,7 +16,8 @@ public class PositionRepository : IPositionRepository
 
     public async Task<Position?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.Positions.FindAsync([id], cancellationToken);
+        return await _context.Positions
+            .FirstOrDefaultAsync(position => position.Id == id, cancellationToken);
     }
 
     public async Task<IReadOnlyList<Position>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -42,7 +43,8 @@ public class PositionRepository : IPositionRepository
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var position = await _context.Positions.FindAsync([id], cancellationToken);
+        var position = await _context.Positions
+            .FirstOrDefaultAsync(position => position.Id == id, cancellationToken);
         if (position != null)
         {
             _context.Positions.Remove(position);

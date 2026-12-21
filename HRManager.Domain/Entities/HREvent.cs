@@ -28,8 +28,8 @@ public class HREvent : Entity
         ChangeMoney(money);
         EmployeeId = employeeId;
         EventTypeId = eventTypeId;
-        StartDateTime = startDateTime;
-        EndDateTime = endDateTime;
+        StartDateTime = NormalizeUtc(startDateTime);
+        EndDateTime = NormalizeUtc(endDateTime);
         UpdateNotes(notes);
     }
 

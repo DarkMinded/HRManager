@@ -27,7 +27,7 @@ public class Employee : Person
     public Employee(string name, DateTime birthDate, DateTime? hireDate = null)
         : base(name, birthDate)
     {
-        HireDate = hireDate ?? DateTime.UtcNow;
+        HireDate = hireDate.HasValue ? NormalizeUtc(hireDate.Value) : DateTime.UtcNow;
     }
 
     public void AssignPosition(Position? position)
@@ -47,6 +47,6 @@ public class Employee : Person
         if (terminationDate.Date < HireDate.Date)
             throw new ArgumentException("Termination date cannot be before hire date.", nameof(terminationDate));
 
-        TerminationDate = terminationDate;
+        TerminationDate = NormalizeUtc(terminationDate);
     }
 }
