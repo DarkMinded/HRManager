@@ -9,6 +9,9 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <NuGetAudit>true</NuGetAudit>
+    <!-- The SDK's SourceLink expects 40-char SHA-1 revision IDs; this repo uses SHA-256. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 
   <!-- All non-MAUI projects target .NET 10; HRManager.UI declares its own platform TFMs. -->
