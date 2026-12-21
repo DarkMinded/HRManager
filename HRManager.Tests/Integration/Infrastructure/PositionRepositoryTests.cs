@@ -101,6 +101,9 @@ public sealed class PositionRepositoryTests
             var all = await repository.GetAllAsync(cancellationToken);
             Assert.Single(all);
             Assert.Empty(context.ChangeTracker.Entries<Position>());
+            var readOnly = await repository.GetByIdReadOnlyAsync(positionId, cancellationToken);
+            Assert.NotNull(readOnly);
+            Assert.Empty(context.ChangeTracker.Entries<Position>());
 
             await repository.RemoveAsync(positionId, cancellationToken);
         }

@@ -10,6 +10,9 @@ internal sealed class RecordingPositionRepository : IPositionRepository
     public Task<Position?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.FirstOrDefault(position => position.Id == id && !position.IsDeleted));
 
+    public Task<Position?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.FirstOrDefault(position => position.Id == id && !position.IsDeleted));
+
     public Task<Position?> GetByIdIncludingDeletedAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.FirstOrDefault(position => position.Id == id));
 

@@ -32,7 +32,7 @@ public sealed class DeletePositionHandler : IRequestHandler<DeletePositionComman
 
     public async Task<Result> Handle(DeletePositionCommand request, CancellationToken cancellationToken)
     {
-        var position = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        var position = await _repository.GetByIdReadOnlyAsync(request.Id, cancellationToken);
         if (position is null)
             return Result.NotFound("Position not found.");
 

@@ -5,6 +5,7 @@ namespace HRManager.Domain.Interfaces;
 public interface IPositionRepository
 {
     Task<Position?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Position?> GetByIdReadOnlyAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Position?> GetByIdIncludingDeletedAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Position>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Position>> GetDeletedAsync(CancellationToken cancellationToken = default);

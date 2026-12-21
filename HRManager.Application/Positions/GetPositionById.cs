@@ -30,7 +30,7 @@ public sealed class GetPositionByIdHandler : IRequestHandler<GetPositionByIdQuer
 
     public async Task<Result<PositionDto>> Handle(GetPositionByIdQuery request, CancellationToken cancellationToken)
     {
-        var position = await _repository.GetByIdAsync(request.Id, cancellationToken);
+        var position = await _repository.GetByIdReadOnlyAsync(request.Id, cancellationToken);
         return position is null
             ? Result.Failure<PositionDto>(new ResultError(ResultErrorType.NotFound, "Position not found."))
             : Result.Success(position.ToDto());
