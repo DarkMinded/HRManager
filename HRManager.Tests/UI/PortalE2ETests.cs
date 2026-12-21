@@ -28,69 +28,57 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
     [Fact]
     public async Task AdminCanLoginAndManagePositionsThroughPortal()
     {
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await LaunchBrowserAsync(playwright);
-        var context = await browser.NewContextAsync();
-        try
+        await RunWithDiagnosticsAsync(async page =>
         {
-            var page = await context.NewPageAsync();
             await LoginAsync(page, "admin@example.com", "Admin123!");
-            await page.WaitForURLAsync("**/positions");
+            await WaitForPathAsync(page, "/positions");
             await page.GetByText("No positions found.").WaitForAsync();
 
             await page.ClickAsync("a.btn-primary[href='/positions/new']");
-            await page.WaitForURLAsync("**/positions/new");
+            await WaitForPathAsync(page, "/positions/new");
             await page.FillAsync("#name", "Developer");
             await page.FillAsync("#description", "Builds software");
             await page.FillAsync("#level", "2");
             await page.ClickAsync("button[type=submit]");
-            await page.WaitForURLAsync("**/positions");
+            await WaitForPathAsync(page, "/positions");
             await page.GetByText("Developer").WaitForAsync();
 
             await page.ClickAsync("a.btn-outline-primary");
-            await page.WaitForURLAsync("**/edit");
+            await WaitForPathAsync(page, "/edit", endswith: true);
             await page.WaitForFunctionAsync("document.querySelector('#name')?.value === 'Developer'");
             await page.FillAsync("#name", "Senior Developer");
             await page.ClickAsync("button[type=submit]");
-            await page.WaitForURLAsync("**/positions");
+            await WaitForPathAsync(page, "/positions");
             await page.GetByText("Senior Developer").WaitForAsync();
 
             await page.ClickAsync("button.btn-outline-danger");
             await page.GetByText("No positions found.").WaitForAsync();
 
             await page.ClickAsync("a.btn-outline-secondary[href='/positions/deleted']");
-            await page.WaitForURLAsync("**/positions/deleted");
+            await WaitForPathAsync(page, "/positions/deleted");
             await page.GetByText("Senior Developer").WaitForAsync();
             await page.ClickAsync("button.btn-outline-success");
             await page.GetByText("No deleted positions.").WaitForAsync();
 
             await page.ClickAsync("a.btn-secondary[href='/positions']");
-            await page.WaitForURLAsync("**/positions");
+            await WaitForPathAsync(page, "/positions");
             await page.GetByText("Senior Developer").WaitForAsync();
 
             await page.ClickAsync("a[href='/logout']");
-            await page.WaitForURLAsync("**/logout");
+            await WaitForPathAsync(page, "/logout");
             await page.ClickAsync("button[type=submit]");
-            await page.WaitForURLAsync("**/login");
+            await WaitForPathAsync(page, "/login");
             await page.GetByText("Sign in").First.WaitForAsync();
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
+        });
     }
 
     [Fact]
     public async Task ReadOnlyUserIsBlockedFromWriteAndDeletedPages()
     {
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await LaunchBrowserAsync(playwright);
-        var context = await browser.NewContextAsync();
-        try
+        await RunWithDiagnosticsAsync(async page =>
         {
-            var page = await context.NewPageAsync();
             await LoginAsync(page, "employee@example.com", "Employee123!");
-            await page.WaitForURLAsync("**/positions");
+            await WaitForPathAsync(page, "/positions");
             await page.GetByText("No positions found.").WaitForAsync();
 
             await page.GotoAsync(
@@ -102,26 +90,18 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
                 $"{_fixture.BaseUrl}/positions/deleted",
                 new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
             await page.GetByText("Access denied").WaitForAsync();
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
+        });
     }
 
     [Fact]
     public async Task InvalidCredentialsShowErrorAndAnonymousUsersAreRedirected()
     {
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await LaunchBrowserAsync(playwright);
-        var context = await browser.NewContextAsync();
-        try
+        await RunWithDiagnosticsAsync(async page =>
         {
-            var page = await context.NewPageAsync();
             await page.GotoAsync(
                 $"{_fixture.BaseUrl}/positions",
                 new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
-            await page.WaitForURLAsync("**/login?returnUrl=*");
+            await WaitForLoginRedirectAsync(page);
             await page.GetByText("Sign in").First.WaitForAsync();
 
             await page.FillAsync("#email", "admin@example.com");
@@ -129,11 +109,56 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
             await page.ClickAsync("button[type=submit]");
             await page.GetByText("Invalid email or password.").WaitForAsync();
             Assert.Contains("/login", page.Url, StringComparison.Ordinal);
+        });
+    }
+
+    private async Task RunWithDiagnosticsAsync(Func<IPage, Task> scenario)
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await LaunchBrowserAsync(playwright);
+        var context = await browser.NewContextAsync();
+        var console = new List<string>();
+        try
+        {
+            var page = await context.NewPageAsync();
+            page.Console += (_, message) => console.Add($"[{message.Type}] {message.Text}");
+            page.PageError += (_, error) => console.Add($"[pageerror] {error}");
+            try
+            {
+                await scenario(page);
+            }
+            catch (Exception exception)
+            {
+                var html = await page.ContentAsync();
+                if (html.Length > 4000)
+                    html = html[..4000];
+                throw new InvalidOperationException(
+                    $"{exception.Message}{Environment.NewLine}URL: {page.Url}{Environment.NewLine}" +
+                    $"Console:{Environment.NewLine}{string.Join(Environment.NewLine, console)}{Environment.NewLine}" +
+                    $"App logs:{Environment.NewLine}{_fixture.Logs}{Environment.NewLine}HTML:{Environment.NewLine}{html}",
+                    exception);
+            }
         }
         finally
         {
             await context.CloseAsync();
         }
+    }
+
+    private static async Task WaitForPathAsync(IPage page, string path, bool endswith = false)
+    {
+        var condition = endswith
+            ? "expected => window.location.pathname.endsWith(expected)"
+            : "expected => window.location.pathname === expected";
+        await page.WaitForFunctionAsync(condition, path);
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    private static async Task WaitForLoginRedirectAsync(IPage page)
+    {
+        await page.WaitForFunctionAsync(
+            "() => window.location.pathname === '/login' && new URLSearchParams(window.location.search).has('returnUrl')");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
     private static Task<IBrowser> LaunchBrowserAsync(IPlaywright playwright) =>
@@ -161,6 +186,8 @@ public sealed class PortalE2EFixture : IAsyncLifetime
     private Process? _app;
 
     public string BaseUrl { get; private set; } = string.Empty;
+
+    public string Logs => GetLogs();
 
     public async ValueTask InitializeAsync()
     {
@@ -216,7 +243,7 @@ public sealed class PortalE2EFixture : IAsyncLifetime
             RedirectStandardError = true,
             UseShellExecute = false
         };
-        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Test";
+        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         startInfo.Environment["ASPNETCORE_URLS"] = BaseUrl;
         startInfo.Environment["Database__Provider"] = "Postgres";
         startInfo.Environment["ConnectionStrings__DefaultConnection"] = connectionString;

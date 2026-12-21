@@ -40,6 +40,20 @@ public class HealthEndpointsTests
     }
 
     [Fact]
+    public async Task AnonymousApiRequestsReturnUnauthorizedInsteadOfRedirecting()
+    {
+        var probe = new FakeReadinessProbe();
+        await using var factory = CreateFactory(probe);
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        using var response = await client.GetAsync("/api/positions", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task UnknownRouteReturnsProblemDetails()
     {
         var probe = new FakeReadinessProbe();
