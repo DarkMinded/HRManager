@@ -5,10 +5,12 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore only what the API needs (shared build settings first)
-COPY Directory.Build.props .editorconfig ./
+COPY global.json Directory.Build.props .editorconfig ./
 COPY HRManager.Domain/HRManager.Domain.csproj HRManager.Domain/
 COPY HRManager.Application/HRManager.Application.csproj HRManager.Application/
 COPY HRManager.Infrastructure/HRManager.Infrastructure.csproj HRManager.Infrastructure/
+COPY HRManager.Infrastructure.Postgres/HRManager.Infrastructure.Postgres.csproj HRManager.Infrastructure.Postgres/
+COPY HRManager.Infrastructure.SqlServer/HRManager.Infrastructure.SqlServer.csproj HRManager.Infrastructure.SqlServer/
 COPY HRManager.API/HRManager.API.csproj HRManager.API/
 RUN dotnet restore HRManager.API/HRManager.API.csproj
 
@@ -16,6 +18,8 @@ RUN dotnet restore HRManager.API/HRManager.API.csproj
 COPY HRManager.Domain/ HRManager.Domain/
 COPY HRManager.Application/ HRManager.Application/
 COPY HRManager.Infrastructure/ HRManager.Infrastructure/
+COPY HRManager.Infrastructure.Postgres/ HRManager.Infrastructure.Postgres/
+COPY HRManager.Infrastructure.SqlServer/ HRManager.Infrastructure.SqlServer/
 COPY HRManager.API/ HRManager.API/
 RUN dotnet publish HRManager.API/HRManager.API.csproj \
     --configuration Release \

@@ -11,6 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="..\HRManager.Application\HRManager.Application.csproj" />
     <ProjectReference Include="..\HRManager.Infrastructure\HRManager.Infrastructure.csproj" />
+    <ProjectReference Include="..\HRManager.Infrastructure.Postgres\HRManager.Infrastructure.Postgres.csproj" />
+    <ProjectReference Include="..\HRManager.Infrastructure.SqlServer\HRManager.Infrastructure.SqlServer.csproj" />
   </ItemGroup>
 
 </Project>

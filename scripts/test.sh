@@ -72,4 +72,8 @@ if [[ "${RUN_DIR}" != "${REPO_DIR}" && -d "${RUN_DIR}/${TEST_RESULTS_DIR}" ]]; t
   rsync -a --delete "${RUN_DIR}/${TEST_RESULTS_DIR}/" "${REPO_DIR}/${TEST_RESULTS_DIR}/" || true
 fi
 
+if [[ "${status}" -eq 0 && "${SKIP_COVERAGE_GATE:-0}" != "1" ]]; then
+  COVERAGE_SCOPE="${COVERAGE_SCOPE:-local}" "${REPO_DIR}/scripts/check-coverage.sh"
+fi
+
 exit "${status}"

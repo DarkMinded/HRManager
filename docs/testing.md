@@ -19,7 +19,26 @@ Requires a .NET 10 SDK (the script prefers `~/.dotnet/dotnet` when present).
 TEST_FILTER="Category=Unit" ./scripts/test.sh   # unit tests only
 ```
 
-Coverage is written to `TestResults/` as Cobertura XML (`coverage.cobertura.xml`).
+Coverage is written to `TestResults/` as Cobertura XML (`coverage.cobertura.xml`). Both test scripts run
+`scripts/check-coverage.sh` automatically after a successful test run.
+
+## Coverage gates
+
+| Scope | Line | Branch |
+|-------|------|--------|
+| Domain | ≥ 95% | ≥ 90% |
+| Application | ≥ 90% | ≥ 80% |
+| Overall solution | ≥ 85% | ≥ 75% |
+| New/changed code target | ≥ 90% | — |
+
+Excluded from the gate: EF migrations, generated/designer files, `obj/` output, and composition roots (`Program.cs`).
+The local loop enforces Domain and Application gates because integration tests are excluded there; the remote
+full-suite run enforces all three gates. Run the gate manually with:
+
+```bash
+./scripts/check-coverage.sh
+COVERAGE_SCOPE=local ./scripts/check-coverage.sh
+```
 
 ## Full remote suite
 

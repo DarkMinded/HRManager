@@ -61,7 +61,7 @@ public class AppDbContext : DbContext
             entity.HasOne(d => d.HeadOfDepartment)
                 .WithOne()
                 .HasForeignKey<Department>(d => d.HeadOfDepartmentId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<ContactType>(entity =>
@@ -110,7 +110,7 @@ public class AppDbContext : DbContext
             entity.HasOne(b => b.Employee)
                 .WithOne(e => e.BaseSalary)
                 .HasForeignKey<BaseSalary>(b => b.EmployeeId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(b => b.Contract)
                 .WithMany()

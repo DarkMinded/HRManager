@@ -92,4 +92,8 @@ rsync -az --delete \
   "${SSH_USER}@${SERVER}:${REMOTE_DIR}/${TEST_RESULTS_DIR}/" \
   "./${TEST_RESULTS_DIR}/" || true
 
+if [[ "${status}" -eq 0 && "${SKIP_COVERAGE_GATE:-0}" != "1" ]]; then
+  COVERAGE_SCOPE="${COVERAGE_SCOPE:-full}" "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/check-coverage.sh"
+fi
+
 exit "${status}"
