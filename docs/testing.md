@@ -8,7 +8,7 @@
 | Integration / UI | xUnit v3, Testcontainers (PostgreSQL & SQL Server), Playwright | Dedicated test host `192.168.1.8` | `./scripts/test-remote.sh` |
 
 Tests live in `HRManager.Tests` and use `Category` traits (`Unit`, `Integration`, `Acceptance`, `UI`).
-The local loop includes bUnit component tests for `HRManager.WebUI` and in-process API endpoint tests with fake repositories/services; Testcontainers tests run on the remote host.
+The local loop includes unit, acceptance, bUnit component tests for `HRManager.WebUI`, and in-process API endpoint tests with fake repositories/services; Testcontainers integration and Playwright browser E2E tests run on the remote host.
 The integrated suite runs against isolated Testcontainers databases; the test host has no production workloads.
 
 ## Local TDD loop
@@ -16,7 +16,7 @@ The integrated suite runs against isolated Testcontainers databases; the test ho
 Requires a .NET 10 SDK (the script prefers `~/.dotnet/dotnet` when present).
 
 ```bash
-./scripts/test.sh                               # non-integration tests + coverage
+./scripts/test.sh                               # local tests (excludes Integration and UI) + coverage
 TEST_FILTER="Category=Unit" ./scripts/test.sh   # unit tests only
 ```
 
@@ -43,10 +43,11 @@ COVERAGE_SCOPE=local ./scripts/check-coverage.sh
 
 ## Full remote suite
 
-`scripts/test-remote.sh` syncs the source to `/tmp/hrmanager-tests` on `192.168.1.8`, builds
-`Dockerfile.tests` if needed (`.NET 10 SDK` + Playwright Chromium), and runs `dotnet test` inside a
-container with Docker socket access and host networking so Testcontainers can launch isolated
-PostgreSQL/SQL Server containers. Results are copied back to `TestResults/`.
+`scripts/test-remote.sh` syncs the source to `/tmp/hrmanager-tests` on `192.168.1.8` (test-only host;
+no production workloads), builds `Dockerfile.tests` if needed (`.NET 10 SDK` + Playwright Chromium), and runs
+`dotnet test` inside a container with Docker socket access and host networking so Testcontainers can launch
+isolated PostgreSQL/SQL Server containers and Playwright can drive the portal. Results are copied back to
+`TestResults/`.
 
 ```bash
 ./scripts/test-remote.sh --filter "Category=Integration"

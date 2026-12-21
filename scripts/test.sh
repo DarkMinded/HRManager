@@ -22,7 +22,7 @@ fi
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_PROJECT="${TEST_PROJECT:-HRManager.Tests/HRManager.Tests.csproj}"
 TEST_RESULTS_DIR="${TEST_RESULTS_DIR:-TestResults}"
-TEST_FILTER="${TEST_FILTER:-Category!=Integration}"
+TEST_FILTER="${TEST_FILTER:-Category!=Integration&Category!=UI}"
 
 # Some Linux mounts (for example the ntfs3 Windows share used by the agent)
 # cannot mmap testhost dependencies. Mirror the source to a native temp
