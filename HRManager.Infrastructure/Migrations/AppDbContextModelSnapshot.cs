@@ -30,6 +30,9 @@ namespace HRManager.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("EmployeeId")
                         .HasColumnType("bigint");
 
@@ -39,6 +42,8 @@ namespace HRManager.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ContractId");
+
                     b.HasIndex("EmployeeId")
                         .IsUnique();
 
@@ -47,21 +52,18 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.Contact", b =>
                 {
-                    b.Property<long>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ContactTypeId")
                         .HasColumnType("bigint");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<long>("EmployeeId")
+                    b.Property<long?>("EmployeeId")
                         .HasColumnType("bigint");
 
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasColumnType("text");
 
                     b.Property<string>("Value")
                         .IsRequired()
@@ -69,9 +71,28 @@ namespace HRManager.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ContactTypeId");
+
                     b.HasIndex("EmployeeId");
 
                     b.ToTable("Contacts", (string)null);
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.ContactType", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContactType");
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.Contract", b =>
@@ -130,6 +151,43 @@ namespace HRManager.Infrastructure.Migrations
                     b.ToTable("Departments", (string)null);
                 });
 
+            modelBuilder.Entity("HRManager.Domain.Entities.Document", b =>
+                {
+                    b.Property<long>("DocId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("DocId"));
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FullPath")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long?>("HREventId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("LastModifiedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.HasKey("DocId");
+
+                    b.HasIndex("HREventId");
+
+                    b.ToTable("Document");
+                });
+
             modelBuilder.Entity("HRManager.Domain.Entities.Employee", b =>
                 {
                     b.Property<long>("Id")
@@ -172,7 +230,7 @@ namespace HRManager.Infrastructure.Migrations
                     b.ToTable("Employees", (string)null);
                 });
 
-            modelBuilder.Entity("HRManager.Domain.Entities.Event", b =>
+            modelBuilder.Entity("HRManager.Domain.Entities.HREvent", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -188,9 +246,6 @@ namespace HRManager.Infrastructure.Migrations
 
                     b.Property<long>("EventTypeId")
                         .HasColumnType("bigint");
-
-                    b.Property<string>("JustificationPath")
-                        .HasColumnType("text");
 
                     b.Property<decimal>("Money")
                         .HasPrecision(18, 2)
@@ -208,10 +263,10 @@ namespace HRManager.Infrastructure.Migrations
 
                     b.HasIndex("EventTypeId");
 
-                    b.ToTable("Events", (string)null);
+                    b.ToTable("HREvents", (string)null);
                 });
 
-            modelBuilder.Entity("HRManager.Domain.Entities.EventType", b =>
+            modelBuilder.Entity("HRManager.Domain.Entities.HREventType", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -236,7 +291,7 @@ namespace HRManager.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EventTypes", (string)null);
+                    b.ToTable("HREventTypes", (string)null);
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.Position", b =>
@@ -265,22 +320,37 @@ namespace HRManager.Infrastructure.Migrations
 
             modelBuilder.Entity("HRManager.Domain.Entities.BaseSalary", b =>
                 {
+                    b.HasOne("HRManager.Domain.Entities.Contract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("HRManager.Domain.Entities.Employee", "Employee")
                         .WithOne("BaseSalary")
                         .HasForeignKey("HRManager.Domain.Entities.BaseSalary", "EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Contract");
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.Contact", b =>
                 {
+                    b.HasOne("HRManager.Domain.Entities.ContactType", "ContactType")
+                        .WithMany()
+                        .HasForeignKey("ContactTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("HRManager.Domain.Entities.Employee", "Employee")
                         .WithMany("Contacts")
                         .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("ContactType");
 
                     b.Navigation("Employee");
                 });
@@ -306,6 +376,13 @@ namespace HRManager.Infrastructure.Migrations
                     b.Navigation("HeadOfDepartment");
                 });
 
+            modelBuilder.Entity("HRManager.Domain.Entities.Document", b =>
+                {
+                    b.HasOne("HRManager.Domain.Entities.HREvent", null)
+                        .WithMany("Documents")
+                        .HasForeignKey("HREventId");
+                });
+
             modelBuilder.Entity("HRManager.Domain.Entities.Employee", b =>
                 {
                     b.HasOne("HRManager.Domain.Entities.Department", "Department")
@@ -323,7 +400,7 @@ namespace HRManager.Infrastructure.Migrations
                     b.Navigation("Position");
                 });
 
-            modelBuilder.Entity("HRManager.Domain.Entities.Event", b =>
+            modelBuilder.Entity("HRManager.Domain.Entities.HREvent", b =>
                 {
                     b.HasOne("HRManager.Domain.Entities.Employee", "Employee")
                         .WithMany("Events")
@@ -331,7 +408,7 @@ namespace HRManager.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("HRManager.Domain.Entities.EventType", "EventType")
+                    b.HasOne("HRManager.Domain.Entities.HREventType", "EventType")
                         .WithMany("Events")
                         .HasForeignKey("EventTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -358,7 +435,12 @@ namespace HRManager.Infrastructure.Migrations
                     b.Navigation("Events");
                 });
 
-            modelBuilder.Entity("HRManager.Domain.Entities.EventType", b =>
+            modelBuilder.Entity("HRManager.Domain.Entities.HREvent", b =>
+                {
+                    b.Navigation("Documents");
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.HREventType", b =>
                 {
                     b.Navigation("Events");
                 });
