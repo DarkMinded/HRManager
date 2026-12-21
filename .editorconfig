@@ -19,7 +19,7 @@ trim_trailing_whitespace = false
 dotnet_diagnostic.IDE0161.severity = none
 dotnet_diagnostic.CA1861.severity = none
 
-# C# conventions (aligned with AGENTS.md)
+# C# conventions
 [*.cs]
 
 # Language and style preferences
@@ -69,7 +69,3 @@ dotnet_naming_style.pascal_case_style.capitalization = pascal_case
 
 # Keep build output quiet for low-value style diagnostics
 dotnet_diagnostic.IDE0055.severity = suggestion
-
-# EF Core migrations are generated code
-[HRManager.Infrastructure/Migrations/*.cs]
-generated_code = true
