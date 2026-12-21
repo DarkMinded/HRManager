@@ -101,6 +101,31 @@ public class ResultAndBehaviorTests
         Assert.Equal(ResultErrorType.Validation, Assert.Single(invalid.Errors).Type);
     }
 
+    [Fact]
+    public async Task TransactionBehaviorWrapsTransactionalRequestsOnly()
+    {
+        using var host = new TestApplicationHost();
+        host.Authorize();
+
+        var transactional = await host.Mediator.Send(new TransactionalRequest(), TestContext.Current.CancellationToken);
+        Assert.True(transactional.IsSuccess);
+        Assert.Equal(1, host.UnitOfWork.Calls);
+
+        var nonTransactional = await host.Mediator.Send(
+            new NonValidatableRequest(),
+            TestContext.Current.CancellationToken);
+        Assert.True(nonTransactional.IsSuccess);
+        Assert.Equal(1, host.UnitOfWork.Calls);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => host.Mediator.Send(new ThrowingTransactionalRequest(), TestContext.Current.CancellationToken));
+        Assert.Equal(2, host.UnitOfWork.Calls);
+    }
+
+    public sealed class TransactionalRequest : IRequest<Result<bool>>, ITransactionalRequest;
+
+    public sealed class ThrowingTransactionalRequest : IRequest<Result>, ITransactionalRequest;
+
     public sealed class FailingAuditedRequest : IRequest<Result>, IAuditedRequest
     {
         public string AuditAction => "test.failure";
@@ -125,8 +150,16 @@ public class ResultAndBehaviorTests
         IRequestHandler<FailingAuditedRequest, Result>,
         IRequestHandler<ThrowingAuditedRequest, Result>,
         IRequestHandler<NonValidatableRequest, Result<bool>>,
-        IRequestHandler<InvalidRequest, Result>
+        IRequestHandler<InvalidRequest, Result>,
+        IRequestHandler<TransactionalRequest, Result<bool>>,
+        IRequestHandler<ThrowingTransactionalRequest, Result>
     {
+        public Task<Result<bool>> Handle(TransactionalRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success(true));
+
+        public Task<Result> Handle(ThrowingTransactionalRequest request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Boom.");
+
         public Task<Result> Handle(FailingAuditedRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(Result.Failure(new ResultError(ResultErrorType.Failure, "Expected failure.")));
 

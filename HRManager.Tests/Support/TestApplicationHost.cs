@@ -35,6 +35,19 @@ internal sealed class RecordingAuditWriter : IAuditWriter
     }
 }
 
+internal sealed class RecordingUnitOfWork : IUnitOfWork
+{
+    public int Calls { get; private set; }
+
+    public async Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        return await operation(cancellationToken);
+    }
+}
+
 internal sealed class FixedTimeProvider : TimeProvider
 {
     private readonly DateTimeOffset _utcNow;
@@ -64,6 +77,7 @@ internal sealed class TestApplicationHost : IDisposable
         services.AddSingleton<ICurrentUser>(CurrentUser);
         services.AddSingleton<IPermissionService>(Permissions);
         services.AddSingleton<IAuditWriter>(Audit);
+        services.AddSingleton<IUnitOfWork>(UnitOfWork);
         services.AddSingleton<TimeProvider>(new FixedTimeProvider(UtcNow));
         _services = services.BuildServiceProvider();
     }
@@ -71,6 +85,7 @@ internal sealed class TestApplicationHost : IDisposable
     public RecordingEmployeeRepository Employees { get; } = new();
     public RecordingPositionRepository Positions { get; } = new();
     public RecordingAuditWriter Audit { get; } = new();
+    public RecordingUnitOfWork UnitOfWork { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();
     public FakePermissionService Permissions { get; } = new();
     public IMediator Mediator => _services.GetRequiredService<IMediator>();

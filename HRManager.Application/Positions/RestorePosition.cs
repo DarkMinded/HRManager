@@ -5,7 +5,7 @@ using MediatR;
 
 namespace HRManager.Application.Positions;
 
-public sealed class RestorePositionCommand : IRequest<Result>, IRequirePermission, IValidatable, IAuditedRequest
+public sealed class RestorePositionCommand : IRequest<Result>, IRequirePermission, IValidatable, IAuditedRequest, ITransactionalRequest
 {
     public Guid Id { get; set; }
 

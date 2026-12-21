@@ -4,7 +4,7 @@ using MediatR;
 
 namespace HRManager.Application.Commands;
 
-public class CreateEmployeeCommand : IRequest<Result>, IValidatable, IRequirePermission, IAuditedRequest
+public class CreateEmployeeCommand : IRequest<Result>, IValidatable, IRequirePermission, IAuditedRequest, ITransactionalRequest
 {
     public string Name { get; set; } = string.Empty;
     public DateTime BirthDate { get; set; }

@@ -21,3 +21,10 @@ public interface IAuditWriter
 {
     Task WriteAsync(AuditLogEntry entry, CancellationToken cancellationToken = default);
 }
+
+public interface IUnitOfWork
+{
+    Task<T> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken = default);
+}

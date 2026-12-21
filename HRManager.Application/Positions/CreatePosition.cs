@@ -6,7 +6,7 @@ using MediatR;
 
 namespace HRManager.Application.Positions;
 
-public sealed class CreatePositionCommand : IRequest<Result<Guid>>, IRequirePermission, IValidatable, IAuditedRequest
+public sealed class CreatePositionCommand : IRequest<Result<Guid>>, IRequirePermission, IValidatable, IAuditedRequest, ITransactionalRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;

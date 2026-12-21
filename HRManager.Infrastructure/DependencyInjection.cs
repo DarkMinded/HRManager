@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<IPositionRepository, PositionRepository>();
 

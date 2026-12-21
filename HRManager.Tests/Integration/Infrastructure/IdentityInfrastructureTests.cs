@@ -149,6 +149,41 @@ public sealed class IdentityInfrastructureTests
 
             await employeeRepository.RemoveAsync(employee.Id, cancellationToken);
             Assert.Null(await employeeRepository.GetByIdAsync(employee.Id, cancellationToken));
+
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                unitOfWork.ExecuteInTransactionAsync<bool>(async token =>
+                {
+                    await positionRepository.AddAsync(
+                        new Position("Rolled Back", "Must not persist", 1),
+                        token);
+                    throw new InvalidOperationException("Rollback.");
+                }, cancellationToken));
+            Assert.DoesNotContain(
+                await positionRepository.GetAllAsync(cancellationToken),
+                position => position.Name == "Rolled Back");
+
+            var committedId = await unitOfWork.ExecuteInTransactionAsync(
+                async token =>
+                {
+                    var committed = new Position("Committed", "Must persist", 1);
+                    await positionRepository.AddAsync(committed, token);
+                    return committed.Id;
+                },
+                cancellationToken);
+            Assert.NotNull(await positionRepository.GetByIdAsync(committedId, cancellationToken));
+
+            var nestedId = await unitOfWork.ExecuteInTransactionAsync(
+                async outerToken => await unitOfWork.ExecuteInTransactionAsync(
+                    async innerToken =>
+                    {
+                        var nested = new Position("Nested", "Reuses transaction", 1);
+                        await positionRepository.AddAsync(nested, innerToken);
+                        return nested.Id;
+                    },
+                    outerToken),
+                cancellationToken);
+            Assert.NotNull(await positionRepository.GetByIdAsync(nestedId, cancellationToken));
         }
     }
 }
