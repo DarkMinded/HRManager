@@ -4,15 +4,23 @@ set -euo pipefail
 # Deploy HRManager to a remote Docker host over SSH.
 #
 # Usage:
-#   SERVER=192.168.1.8 SSH_USER=deploy ./scripts/deploy.sh
+#   SERVER=hr.example.com SSH_USER=deploy ./scripts/deploy.sh
 #
 # Optional:
 #   REMOTE_DIR=/opt/hrmanager   (default)
 #   DOCKER="sudo docker"        (default: docker; use sudo if the user is not in the docker group)
 #   SSH_KEY=~/.ssh/id_ed25519   (default: SSH default key)
+#
+# 192.168.1.8 is the dedicated test-only host; never deploy production
+# containers there. See README.md for production environment and secret
+# handling requirements.
 
-SERVER="${SERVER:?Set SERVER, e.g. SERVER=192.168.1.8}"
+SERVER="${SERVER:?Set SERVER, e.g. SERVER=hr.example.com}"
 SSH_USER="${SSH_USER:?Set SSH_USER, e.g. SSH_USER=deploy}"
+if [[ "${SERVER}" == "192.168.1.8" ]]; then
+  echo "Refusing to deploy to ${SERVER}: this is the dedicated test-only host." >&2
+  exit 1
+fi
 REMOTE_DIR="${REMOTE_DIR:-/opt/hrmanager}"
 DOCKER="${DOCKER:-docker}"
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10)
@@ -34,6 +42,7 @@ rsync -az --delete \
   --exclude 'bin' \
   --exclude 'obj' \
   --exclude 'HRManager.UI' \
+  --exclude 'TestResults' \
   --exclude '.env' \
   ./ "${SSH_USER}@${SERVER}:${REMOTE_DIR}/"
 
@@ -52,7 +61,7 @@ remote "cd '${REMOTE_DIR}' && ${DOCKER} compose ps"
 
 echo "==> API health"
 API_PORT_REMOTE="$(remote "grep -E '^API_PORT=' '${REMOTE_DIR}/.env' | cut -d= -f2" || true)"
-if ! remote 'for i in $(seq 1 30); do if curl -fsS --max-time 2 "http://localhost:'"${API_PORT_REMOTE:-8080}"'/health"; then echo; exit 0; fi; sleep 2; done; exit 1'; then
+if ! remote 'for i in $(seq 1 30); do if curl -fsS --max-time 2 "http://localhost:'"${API_PORT_REMOTE:-8080}"'/health/ready"; then echo; exit 0; fi; sleep 2; done; exit 1'; then
   echo "API did not become healthy"
   remote "cd '${REMOTE_DIR}' && ${DOCKER} compose logs api --tail 40"
   exit 1

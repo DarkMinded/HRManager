@@ -22,7 +22,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Test}
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Database__Provider: ${DATABASE_PROVIDER:-Postgres}
       ConnectionStrings__DefaultConnection: >-
         Host=db;Port=5432;Database=${POSTGRES_DB:-hrmanager};Username=${POSTGRES_USER:-hrmanager};Password=${POSTGRES_PASSWORD}
@@ -44,7 +44,7 @@ services:
       api:
         condition: service_started
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Test}
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Database__Provider: ${DATABASE_PROVIDER:-Postgres}
       ConnectionStrings__DefaultConnection: >-
         Host=db;Port=5432;Database=${POSTGRES_DB:-hrmanager};Username=${POSTGRES_USER:-hrmanager};Password=${POSTGRES_PASSWORD}

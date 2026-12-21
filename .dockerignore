@@ -1,6 +1,7 @@
-# Build output
+# Build output and test artifacts
 **/bin/
 **/obj/
+**/TestResults/
 
 # Version control / IDE
 .git/

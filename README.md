@@ -76,6 +76,15 @@ docker compose up --build
 
 The compose stack starts PostgreSQL, the REST API on `API_PORT` (default `8080`), and the Blazor portal on `WEBUI_PORT` (default `8081`). The API applies migrations and seeds Identity/permissions on startup; the portal uses the same database.
 
+### Production deployment
+
+- `192.168.1.8` is the dedicated test host for Testcontainers and Playwright; do **not** deploy production containers there, and `scripts/deploy.sh` refuses it as a target.
+- Set `ASPNETCORE_ENVIRONMENT=Production` (the default in `.env.example` and `docker-compose.yml`). Do not use `Development` or `Test` for production.
+- Keep secrets out of source control: never commit `.env`, generate strong values for `POSTGRES_PASSWORD` and the optional `SEED_ADMIN_PASSWORD`, restrict `.env` permissions (`chmod 600`), and prefer a secrets manager for production credentials.
+- Leave `SEED_ADMIN_EMAIL` blank to skip admin seeding, or use a unique strong password and change/remove the seeded credentials after first startup.
+- Terminate TLS at a reverse proxy in front of the portal/API and expose only the required HTTP ports.
+- Deploy with `SERVER=<production-host> SSH_USER=<user> ./scripts/deploy.sh`. The script syncs the source (excluding `.git`, build output, `TestResults/`, `.env`, and the MAUI app), builds the compose stack, and waits for the API readiness endpoint `/health/ready`.
+
 ## Testing and coverage
 
 See [`docs/testing.md`](docs/testing.md). Coverage gates are enforced by `scripts/check-coverage.sh`:
