@@ -9,9 +9,9 @@ Browser-based HR portal and REST API built with .NET 10, Blazor Web App (Interac
 | `HRManager.Domain` | Entities, domain invariants, soft-delete/audit fields, repository interfaces. No infrastructure concerns. |
 | `HRManager.Application` | MediatR requests/handlers, validation, authorization, auditing behaviors, Result/error types, permission catalog. |
 | `HRManager.Infrastructure` | Shared `AppDbContext`, Identity stores, repositories, permission service, audit writer, seeding, provider selection. |
-| `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`, `AddPersistedLookups`). |
-| `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`, `AddPersistedLookups`). |
-| `HRManager.WebUI` | Blazor Web App Interactive Server portal (cookie login/logout, permission policies, Positions pages). |
+| `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`). |
+| `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`). |
+| `HRManager.WebUI` | Blazor Web App Interactive Server portal (cookie login/logout, permission policies, Positions and Timesheet pages). |
 | `HRManager.API` | Minimal API REST host for external clients and future MAUI clients. |
 | `HRManager.UI` | Existing .NET MAUI client (future portal companion). |
 | `HRManager.Tests` | xUnit v3 unit tests, Reqnroll acceptance tests, bUnit component tests, Testcontainers integration tests. |

@@ -1,0 +1,117 @@
+@page "/timesheets/review"
+@attribute [Authorize(Policy = PermissionCatalog.TimesheetsExecute)]
+@rendermode InteractiveServer
+@using HRManager.Application.Timesheets
+@inject IMediator Mediator
+
+<PageTitle>Review timesheets</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Review timesheets</h1>
+    <a href="/timesheets" class="btn btn-outline-secondary">My timesheet</a>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+@if (_items is null)
+{
+    <p>Loading submitted timesheets...</p>
+}
+else if (_items.Count == 0)
+{
+    <p>No submitted timesheets.</p>
+}
+else
+{
+    @foreach (var timesheet in _items)
+    {
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <strong>@timesheet.UserName</strong> - week of @timesheet.WeekStart.ToString("yyyy-MM-dd")
+                    (@timesheet.TotalHours hours)
+                </span>
+                <span>
+                    <button class="btn btn-sm btn-success" @onclick="() => ApproveAsync(timesheet.Id)">Approve</button>
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => RejectAsync(timesheet.Id)">Reject</button>
+                </span>
+            </div>
+            <div class="card-body">
+                @if (timesheet.Entries.Count == 0)
+                {
+                    <p class="mb-0">No entries.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Work date</th>
+                                <th>Hours</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var entry in timesheet.Entries)
+                            {
+                                <tr>
+                                    <td>@entry.WorkDate.ToString("yyyy-MM-dd")</td>
+                                    <td>@entry.Hours</td>
+                                    <td>@entry.Description</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private IReadOnlyList<SubmittedTimesheetDto>? _items;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        var result = await Mediator.Send(new GetSubmittedTimesheetsQuery());
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            _items = [];
+            return;
+        }
+
+        _items = result.Value;
+    }
+
+    private async Task ApproveAsync(Guid id)
+    {
+        var result = await Mediator.Send(new ApproveTimesheetCommand { Id = id });
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RejectAsync(Guid id)
+    {
+        var result = await Mediator.Send(new RejectTimesheetCommand { Id = id });
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        await LoadAsync();
+    }
+}

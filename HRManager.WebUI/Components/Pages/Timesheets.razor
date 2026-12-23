@@ -1,0 +1,221 @@
+@page "/timesheets"
+@attribute [Authorize(Policy = PermissionCatalog.TimesheetsRead)]
+@rendermode InteractiveServer
+@using HRManager.Application.Timesheets
+@inject IMediator Mediator
+
+<PageTitle>Timesheet</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Timesheet</h1>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+<div class="mb-3">
+    <label class="form-label" for="week">Week containing</label>
+    <div class="input-group">
+        <button class="btn btn-outline-secondary" id="previous-week" @onclick="() => ShiftWeekAsync(-7)">Previous week</button>
+        <input id="week" type="date" class="form-control" @bind="_selectedDate" @bind:after="LoadAsync" />
+        <button class="btn btn-outline-secondary" id="next-week" @onclick="() => ShiftWeekAsync(7)">Next week</button>
+    </div>
+    <div class="form-text">Week of @WeekStart.ToString("yyyy-MM-dd")</div>
+</div>
+
+@if (!_loaded)
+{
+    <p>Loading timesheet...</p>
+}
+else if (_timesheet is null)
+{
+    <p>No timesheet for the week of @WeekStart.ToString("yyyy-MM-dd").</p>
+    <button class="btn btn-primary" id="create-timesheet" @onclick="CreateAsync">Create timesheet</button>
+}
+else
+{
+    <div class="mb-3">
+        <span class="me-3">Week of <strong>@_timesheet.WeekStart.ToString("yyyy-MM-dd")</strong></span>
+        <span class="me-3">Status: <strong>@_timesheet.Status</strong></span>
+        <span>Total hours: <strong>@_timesheet.TotalHours</strong></span>
+    </div>
+
+    @if (_timesheet.Entries.Count == 0)
+    {
+        <p>No entries yet.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Work date</th>
+                    <th>Hours</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in _timesheet.Entries)
+                {
+                    <tr>
+                        <td>@entry.WorkDate.ToString("yyyy-MM-dd")</td>
+                        <td>@entry.Hours</td>
+                        <td>@entry.Description</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteEntryAsync(entry.Id)">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (_timesheet.Status == TimesheetStatusCatalog.Draft)
+    {
+        <h2 class="h4">Add entry</h2>
+        <EditForm Model="_entry" OnSubmit="AddEntryAsync">
+            <div class="row g-2 mb-3">
+                <div class="col-auto">
+                    <label class="form-label" for="work-date">Work date</label>
+                    <InputDate id="work-date" class="form-control" @bind-Value="_entry.WorkDate" />
+                </div>
+                <div class="col-auto">
+                    <label class="form-label" for="hours">Hours</label>
+                    <InputNumber id="hours" class="form-control" step="0.25" @bind-Value="_entry.Hours" />
+                </div>
+                <div class="col">
+                    <label class="form-label" for="description">Description</label>
+                    <InputText id="description" class="form-control" @bind-Value="_entry.Description" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" id="add-entry">Add entry</button>
+            <button type="button" class="btn btn-success" id="submit-timesheet" @onclick="SubmitAsync">Submit timesheet</button>
+        </EditForm>
+    }
+}
+
+@code {
+    private DateTime _selectedDate = DateTime.UtcNow.Date;
+    private TimesheetDto? _timesheet;
+    private readonly EntryModel _entry = new();
+    private bool _loaded;
+    private string? _error;
+
+    private DateTime WeekStart => StartOfWeek(_selectedDate);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task ShiftWeekAsync(int days)
+    {
+        _selectedDate = _selectedDate.AddDays(days);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        _loaded = false;
+
+        var result = await Mediator.Send(new GetTimesheetQuery { WeekStart = WeekStart });
+        if (!result.IsSuccess)
+        {
+            if (result.Errors.Any(error => error.Type != ResultErrorType.NotFound))
+                _error = string.Join(" ", result.Errors.Select(error => error.Message));
+
+            _timesheet = null;
+        }
+        else
+        {
+            _timesheet = result.Value;
+            _entry.WorkDate = WeekStart;
+        }
+
+        _loaded = true;
+    }
+
+    private async Task CreateAsync()
+    {
+        _error = null;
+        var result = await Mediator.Send(new CreateTimesheetCommand { WeekStart = WeekStart });
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task AddEntryAsync(EditContext _)
+    {
+        var timesheet = _timesheet!;
+        _error = null;
+        var result = await Mediator.Send(new AddTimesheetEntryCommand
+        {
+            TimesheetId = timesheet.Id,
+            WorkDate = _entry.WorkDate,
+            Hours = _entry.Hours,
+            Description = _entry.Description
+        });
+
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _entry.Hours = 0m;
+        _entry.Description = string.Empty;
+        await LoadAsync();
+    }
+
+    private async Task DeleteEntryAsync(Guid entryId)
+    {
+        var timesheet = _timesheet!;
+        _error = null;
+        var result = await Mediator.Send(new DeleteTimesheetEntryCommand
+        {
+            TimesheetId = timesheet.Id,
+            EntryId = entryId
+        });
+
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        var timesheet = _timesheet!;
+        _error = null;
+        var result = await Mediator.Send(new SubmitTimesheetCommand { Id = timesheet.Id });
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private static DateTime StartOfWeek(DateTime date)
+    {
+        var day = (int)date.DayOfWeek;
+        var offset = (day + 6) % 7;
+        return DateTime.SpecifyKind(date.Date.AddDays(-offset), DateTimeKind.Utc);
+    }
+
+    private sealed class EntryModel
+    {
+        public DateTime WorkDate { get; set; }
+        public decimal Hours { get; set; }
+        public string Description { get; set; } = string.Empty;
+    }
+}
