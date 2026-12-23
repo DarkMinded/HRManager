@@ -1,4 +1,5 @@
 using HRManager.Application.Common;
+using HRManager.Application.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 
@@ -29,12 +30,43 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
         AuthorizationHandlerContext context,
         PermissionRequirement requirement)
     {
-        var cancellationToken = (context.Resource as HttpContext)?.RequestAborted ?? CancellationToken.None;
+        var cancellationToken = context.Resource is HttpContext httpContext
+            ? httpContext.RequestAborted
+            : CancellationToken.None;
         var currentUser = await _currentUser.GetCurrentUserAsync(cancellationToken);
         if (!currentUser.IsAuthenticated || currentUser.UserId is not Guid userId)
             return;
 
         if (await _permissionService.HasPermissionAsync(userId, requirement.PermissionKey, cancellationToken))
+            context.Succeed(requirement);
+    }
+}
+
+public sealed class AdminGroupRequirement : IAuthorizationRequirement;
+
+public sealed class AdminGroupAuthorizationHandler : AuthorizationHandler<AdminGroupRequirement>
+{
+    private readonly ICurrentUser _currentUser;
+    private readonly IPermissionService _permissionService;
+
+    public AdminGroupAuthorizationHandler(ICurrentUser currentUser, IPermissionService permissionService)
+    {
+        _currentUser = currentUser;
+        _permissionService = permissionService;
+    }
+
+    protected override async Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        AdminGroupRequirement requirement)
+    {
+        var cancellationToken = context.Resource is HttpContext httpContext
+            ? httpContext.RequestAborted
+            : CancellationToken.None;
+        var currentUser = await _currentUser.GetCurrentUserAsync(cancellationToken);
+        if (!currentUser.IsAuthenticated || currentUser.UserId is not Guid userId)
+            return;
+
+        if (await _permissionService.IsInGroupAsync(userId, PermissionCatalog.AdminRole, cancellationToken))
             context.Succeed(requirement);
     }
 }

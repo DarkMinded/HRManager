@@ -14,6 +14,8 @@ public interface IRequirePermission
     string PermissionKey { get; }
 }
 
+public interface IRequireAdminGroup;
+
 public interface IAuditedRequest
 {
     string AuditAction { get; }

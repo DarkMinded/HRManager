@@ -5,6 +5,8 @@ namespace HRManager.Application.Common;
 public interface IPermissionService
 {
     Task<bool> HasPermissionAsync(Guid userId, string permissionKey, CancellationToken cancellationToken = default);
+
+    Task<bool> IsInGroupAsync(Guid userId, string groupName, CancellationToken cancellationToken = default);
 }
 
 public sealed record AuditLogEntry(

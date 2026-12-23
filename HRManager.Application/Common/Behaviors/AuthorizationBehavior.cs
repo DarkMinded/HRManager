@@ -1,4 +1,4 @@
-using HRManager.Domain.Entities;
+using HRManager.Application.Security;
 using MediatR;
 
 namespace HRManager.Application.Common.Behaviors;
@@ -30,54 +30,74 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        if (request is not IRequirePermission required)
+        var requiredPermission = request as IRequirePermission;
+        var requiresAdmin = request is IRequireAdminGroup;
+        if (requiredPermission is null && !requiresAdmin)
             return await next(cancellationToken);
 
         var currentUser = await _currentUser.GetCurrentUserAsync(cancellationToken);
         if (!currentUser.IsAuthenticated || currentUser.UserId is not Guid userId)
         {
-            await WriteDeniedAuditAsync(
-                required.PermissionKey,
+            return await DenyAsync<TResponse>(
+                requiredPermission?.PermissionKey ?? PermissionCatalog.AdminRole,
                 null,
                 currentUser.UserName,
                 "Authentication required.",
+                ResultErrorType.Unauthorized,
                 cancellationToken);
-            return Result.CreateFailure<TResponse>(
-                [new ResultError(ResultErrorType.Unauthorized, "Authentication required.")]);
         }
 
-        if (!await _permissionService.HasPermissionAsync(userId, required.PermissionKey, cancellationToken))
+        if (requiresAdmin
+            && !await _permissionService.IsInGroupAsync(userId, PermissionCatalog.AdminRole, cancellationToken))
         {
-            await WriteDeniedAuditAsync(
-                required.PermissionKey,
+            return await DenyAsync<TResponse>(
+                PermissionCatalog.AdminRole,
                 userId,
                 currentUser.UserName,
-                $"Permission '{required.PermissionKey}' is required.",
+                "Administrators group is required.",
+                ResultErrorType.Forbidden,
                 cancellationToken);
-            return Result.CreateFailure<TResponse>(
-                [new ResultError(ResultErrorType.Forbidden, $"Permission '{required.PermissionKey}' is required.")]);
+        }
+
+        if (requiredPermission is not null
+            && !await _permissionService.HasPermissionAsync(
+                userId,
+                requiredPermission.PermissionKey,
+                cancellationToken))
+        {
+            return await DenyAsync<TResponse>(
+                requiredPermission.PermissionKey,
+                userId,
+                currentUser.UserName,
+                $"Permission '{requiredPermission.PermissionKey}' is required.",
+                ResultErrorType.Forbidden,
+                cancellationToken);
         }
 
         return await next(cancellationToken);
     }
 
-    private Task WriteDeniedAuditAsync(
-        string permissionKey,
+    private async Task<TDenied> DenyAsync<TDenied>(
+        string entityId,
         Guid? userId,
         string? userName,
         string details,
+        ResultErrorType errorType,
         CancellationToken cancellationToken)
+        where TDenied : Result
     {
-        return _auditWriter.WriteAsync(
+        await _auditWriter.WriteAsync(
             new AuditLogEntry(
                 Action: "authorization.denied",
                 EntityType: "Permission",
-                EntityId: permissionKey,
+                EntityId: entityId,
                 Outcome: AuditOutcomeCatalog.Denied,
                 Details: details,
                 UserId: userId,
                 UserName: userName,
                 OccurredAtUtc: _timeProvider.GetUtcNow().UtcDateTime),
             cancellationToken);
+
+        return Result.CreateFailure<TDenied>([new ResultError(errorType, details)]);
     }
 }

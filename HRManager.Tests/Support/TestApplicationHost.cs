@@ -12,7 +12,8 @@ internal sealed class FakeCurrentUser : ICurrentUser
 {
     public Guid? UserId { get; set; }
     public string? UserName { get; set; }
-    public bool IsAuthenticated => UserId.HasValue;
+    public bool? IsAuthenticatedOverride { get; set; }
+    public bool IsAuthenticated => IsAuthenticatedOverride ?? UserId.HasValue;
 
     public Task<CurrentUserInfo> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new CurrentUserInfo(UserId, UserName, IsAuthenticated));
@@ -21,13 +22,19 @@ internal sealed class FakeCurrentUser : ICurrentUser
 internal sealed class FakePermissionService : IPermissionService
 {
     private readonly HashSet<(Guid UserId, string PermissionKey)> _grants = [];
+    private readonly HashSet<(Guid UserId, string GroupName)> _groups = [];
 
     public void Grant(Guid userId, string permissionKey) => _grants.Add((userId, permissionKey));
 
     public void Revoke(Guid userId, string permissionKey) => _grants.Remove((userId, permissionKey));
 
+    public void AddToGroup(Guid userId, string groupName) => _groups.Add((userId, groupName));
+
     public Task<bool> HasPermissionAsync(Guid userId, string permissionKey, CancellationToken cancellationToken = default) =>
         Task.FromResult(_grants.Contains((userId, permissionKey)));
+
+    public Task<bool> IsInGroupAsync(Guid userId, string groupName, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_groups.Contains((userId, groupName)));
 }
 
 internal sealed class RecordingAuditWriter : IAuditWriter
@@ -84,6 +91,7 @@ internal sealed class TestApplicationHost : IDisposable
         services.AddSingleton<ITimesheetStatusRepository>(TimesheetStatuses);
         services.AddSingleton<IAccountStore>(Accounts);
         services.AddSingleton<IAuthLookupRepository>(AuthLookups);
+        services.AddSingleton<IPermissionGroupStore>(PermissionGroups);
         services.AddSingleton<ICurrentUser>(CurrentUser);
         services.AddSingleton<IPermissionService>(Permissions);
         services.AddSingleton<IAuditWriter>(Audit);
@@ -98,6 +106,7 @@ internal sealed class TestApplicationHost : IDisposable
     public RecordingTimesheetStatusRepository TimesheetStatuses { get; } = new();
     public RecordingAccountStore Accounts { get; } = new();
     public RecordingAuthLookupRepository AuthLookups { get; } = new();
+    public RecordingPermissionGroupStore PermissionGroups { get; } = new();
     public RecordingAuditWriter Audit { get; } = new();
     public RecordingUnitOfWork UnitOfWork { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();
@@ -113,6 +122,13 @@ internal sealed class TestApplicationHost : IDisposable
         foreach (var permissionKey in permissionKeys)
             Permissions.Grant(userId, permissionKey);
 
+        return userId;
+    }
+
+    public Guid AuthorizeAdmin()
+    {
+        var userId = Authorize(PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.AdminRole).ToArray());
+        Permissions.AddToGroup(userId, PermissionCatalog.AdminRole);
         return userId;
     }
 

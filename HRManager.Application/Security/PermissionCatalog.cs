@@ -18,6 +18,7 @@ public static class PermissionCatalog
     public const string ManagerRole = "Manager";
     public const string EmployeeRole = "Employee";
     public const string ProspectRole = "Prospect";
+    public const string AdminGroupPolicy = "admin.group";
 
     public const string PositionsRead = "positions.read";
     public const string PositionsWrite = "positions.write";

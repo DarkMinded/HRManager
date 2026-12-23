@@ -93,8 +93,9 @@ The compose stack starts PostgreSQL, the REST API on `API_PORT` (default `8080`)
 
 - `192.168.1.8` is the dedicated test host for Testcontainers and Playwright; do **not** deploy production containers there, and `scripts/deploy.sh` refuses it as a target.
 - Set `ASPNETCORE_ENVIRONMENT=Production` (the default in `.env.example` and `docker-compose.yml`). Do not use `Development` or `Test` for production.
-- Keep secrets out of source control: never commit `.env`, generate strong values for `POSTGRES_PASSWORD` and the optional `SEED_ADMIN_PASSWORD`, restrict `.env` permissions (`chmod 600`), and prefer a secrets manager for production credentials.
-- Leave `SEED_ADMIN_EMAIL` blank to skip admin seeding, or use a unique strong password and change/remove the seeded credentials after first startup.
+- Keep secrets out of source control: never commit `.env`, generate strong values for `POSTGRES_PASSWORD` and `SEED_ADMIN_PASSWORD`, restrict `.env` permissions (`chmod 600`), and prefer a secrets manager for production credentials.
+- Startup seeds a default administrator account (`admin@hrmanager.local` / `Admin123!`, display name `Administrator`) when `SEED_ADMIN_EMAIL` or `SEED_ADMIN_PASSWORD` is blank. Override `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, and `SEED_ADMIN_DISPLAY_NAME` for any shared or production deployment, and change the password after first sign-in.
+- Permission management is restricted to the `Admin` group. Groups are permission templates; users inherit the union of permissions from all groups they belong to.
 - Terminate TLS at a reverse proxy in front of the portal/API and expose only the required HTTP ports.
 - Deploy with `SERVER=<production-host> SSH_USER=<user> ./scripts/deploy.sh`. The script syncs the source (excluding `.git`, build output, `TestResults/`, `.env`, and the MAUI app), builds the compose stack, and waits for the API readiness endpoint `/health/ready`.
 

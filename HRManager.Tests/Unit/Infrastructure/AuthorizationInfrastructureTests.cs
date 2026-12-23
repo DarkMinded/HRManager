@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using HRManager.Application.Security;
 using HRManager.Infrastructure.Identity;
 using HRManager.Tests.Support;
 using Microsoft.AspNetCore.Authorization;
@@ -62,6 +63,33 @@ public class AuthorizationInfrastructureTests
         Assert.False(deniedContext.HasSucceeded);
 
         permissions.Grant(currentUser.UserId.Value, "positions.read");
+        var grantedContext = new AuthorizationHandlerContext([requirement], new ClaimsPrincipal(), null);
+        await handler.HandleAsync(grantedContext);
+        Assert.True(grantedContext.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task AdminGroupAuthorizationHandlerSucceedsOnlyForAdministratorsGroupMembers()
+    {
+        var currentUser = new FakeCurrentUser();
+        var permissions = new FakePermissionService();
+        var handler = new AdminGroupAuthorizationHandler(currentUser, permissions);
+        var requirement = new AdminGroupRequirement();
+
+        var anonymousContext = new AuthorizationHandlerContext(
+            [requirement],
+            new ClaimsPrincipal(),
+            new DefaultHttpContext());
+        await handler.HandleAsync(anonymousContext);
+        Assert.False(anonymousContext.HasSucceeded);
+
+        currentUser.UserId = Guid.NewGuid();
+        currentUser.UserName = "jane@example.com";
+        var deniedContext = new AuthorizationHandlerContext([requirement], new ClaimsPrincipal(), null);
+        await handler.HandleAsync(deniedContext);
+        Assert.False(deniedContext.HasSucceeded);
+
+        permissions.AddToGroup(currentUser.UserId.Value, PermissionCatalog.AdminRole);
         var grantedContext = new AuthorizationHandlerContext([requirement], new ClaimsPrincipal(), null);
         await handler.HandleAsync(grantedContext);
         Assert.True(grantedContext.HasSucceeded);

@@ -10,7 +10,24 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HRManager.Infrastructure.Identity;
 
-public sealed record SeedOptions(string? AdminEmail = null, string? AdminPassword = null, string? AdminDisplayName = null);
+public sealed record SeedOptions(string? AdminEmail = null, string? AdminPassword = null, string? AdminDisplayName = null)
+{
+    public const string DefaultAdminEmail = "admin@hrmanager.local";
+    public const string DefaultAdminPassword = "Admin123!";
+    public const string DefaultAdminDisplayName = "Administrator";
+
+    public static SeedOptions FromConfiguration(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return new SeedOptions(
+            Resolve(configuration["Seed:AdminEmail"], DefaultAdminEmail),
+            Resolve(configuration["Seed:AdminPassword"], DefaultAdminPassword),
+            Resolve(configuration["Seed:AdminDisplayName"], DefaultAdminDisplayName));
+    }
+
+    private static string Resolve(string? value, string fallback) =>
+        string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+}
 
 public static class IdentitySeeder
 {
@@ -91,6 +108,7 @@ public static class IdentitySeeder
         await context.SaveChangesAsync(cancellationToken);
 
         var existingRolePermissions = await context.RolePermissions
+            .IgnoreQueryFilters()
             .Select(rolePermission => new { rolePermission.RoleId, rolePermission.PermissionId })
             .ToListAsync(cancellationToken);
         var existingPairs = existingRolePermissions
@@ -149,10 +167,7 @@ public static class IdentitySeeder
         IConfiguration configuration,
         CancellationToken cancellationToken = default)
     {
-        var email = configuration["Seed:AdminEmail"];
-        var password = configuration["Seed:AdminPassword"];
-        var displayName = configuration["Seed:AdminDisplayName"];
-        return SeedAsync(services, new SeedOptions(email, password, displayName), cancellationToken);
+        return SeedAsync(services, SeedOptions.FromConfiguration(configuration), cancellationToken);
     }
 
     private static async Task<Dictionary<string, TEntity>> EnsureLookupsAsync<TEntity>(

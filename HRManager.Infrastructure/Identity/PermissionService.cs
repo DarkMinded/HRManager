@@ -25,4 +25,16 @@ public sealed class PermissionService : IPermissionService
             where userRole.UserId == userId && permission.Key == permissionKey
             select permission.Id).AnyAsync(cancellationToken);
     }
+
+    public async Task<bool> IsInGroupAsync(
+        Guid userId,
+        string groupName,
+        CancellationToken cancellationToken = default)
+    {
+        return await (
+            from userRole in _context.UserRoles
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where userRole.UserId == userId && role.Name == groupName
+            select role.Id).AnyAsync(cancellationToken);
+    }
 }

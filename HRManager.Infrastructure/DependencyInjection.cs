@@ -70,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<ITimesheetStatusRepository, TimesheetStatusRepository>();
         services.AddScoped<IAuthLookupRepository, AuthLookupRepository>();
         services.AddScoped<IAccountStore, AccountStore>();
+        services.AddScoped<IPermissionGroupStore, PermissionGroupStore>();
 
         return services;
     }
@@ -77,8 +78,13 @@ public static class DependencyInjection
     public static IServiceCollection AddPermissionAuthorization(this IServiceCollection services)
     {
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, AdminGroupAuthorizationHandler>();
         services.AddAuthorization(options =>
         {
+            options.AddPolicy(
+                PermissionCatalog.AdminGroupPolicy,
+                policy => policy.Requirements.Add(new AdminGroupRequirement()));
+
             foreach (var permission in PermissionCatalog.All)
             {
                 options.AddPolicy(

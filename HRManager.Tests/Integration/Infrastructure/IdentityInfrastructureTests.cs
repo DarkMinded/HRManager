@@ -190,6 +190,8 @@ public sealed class IdentityInfrastructureTests
             var permissionService = scope.ServiceProvider.GetRequiredService<IPermissionService>();
             Assert.True(await permissionService.HasPermissionAsync(admin.Id, PermissionCatalog.PositionsWrite, cancellationToken));
             Assert.False(await permissionService.HasPermissionAsync(admin.Id, "unknown.permission", cancellationToken));
+            Assert.True(await permissionService.IsInGroupAsync(admin.Id, PermissionCatalog.AdminRole, cancellationToken));
+            Assert.False(await permissionService.IsInGroupAsync(admin.Id, "MissingGroup", cancellationToken));
 
             var employeeUser = new ApplicationUser
             {
@@ -201,6 +203,72 @@ public sealed class IdentityInfrastructureTests
             Assert.True((await userManager.AddToRoleAsync(employeeUser, PermissionCatalog.EmployeeRole)).Succeeded);
             Assert.True(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsRead, cancellationToken));
             Assert.False(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsWrite, cancellationToken));
+            Assert.False(await permissionService.IsInGroupAsync(employeeUser.Id, PermissionCatalog.AdminRole, cancellationToken));
+
+            var permissionGroupStore = scope.ServiceProvider.GetRequiredService<IPermissionGroupStore>();
+            var permissionSnapshot = await permissionGroupStore.GetSnapshotAsync(cancellationToken);
+            Assert.Equal(PermissionCatalog.Roles.Count, permissionSnapshot.Groups.Count);
+            Assert.Equal(PermissionCatalog.All.Count, permissionSnapshot.Permissions.Count);
+            Assert.Contains(
+                permissionSnapshot.Users,
+                user => user.UserId == admin.Id
+                    && user.GroupIds.Contains(permissionSnapshot.Groups.Single(group => group.Name == PermissionCatalog.AdminRole).GroupId));
+            Assert.Contains(
+                permissionSnapshot.Users,
+                user => user.UserId == employeeUser.Id
+                    && user.GroupIds.Contains(permissionSnapshot.Groups.Single(group => group.Name == PermissionCatalog.EmployeeRole).GroupId));
+
+            var employeeGroupId = permissionSnapshot.Groups
+                .Single(group => group.Name == PermissionCatalog.EmployeeRole)
+                .GroupId;
+            var updatedTemplate = await permissionGroupStore.UpdateGroupPermissionsAsync(
+                employeeGroupId,
+                [PermissionCatalog.TimesheetsRead, PermissionCatalog.PositionsWrite],
+                cancellationToken);
+            Assert.True(updatedTemplate.IsSuccess);
+            Assert.False(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsRead, cancellationToken));
+            Assert.True(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsWrite, cancellationToken));
+
+            await IdentitySeeder.SeedAsync(serviceProvider, seedOptions, cancellationToken);
+            Assert.False(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsRead, cancellationToken));
+            Assert.True(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsWrite, cancellationToken));
+
+            var unknownPermissionUpdate = await permissionGroupStore.UpdateGroupPermissionsAsync(
+                employeeGroupId, ["unknown.permission"], cancellationToken);
+            Assert.False(unknownPermissionUpdate.IsSuccess);
+            Assert.Contains(
+                unknownPermissionUpdate.Errors,
+                error => error.Message == "Permission 'unknown.permission' was not found.");
+
+            var unknownGroupAssignment = await permissionGroupStore.UpdateUserGroupsAsync(
+                employeeUser.Id, [Guid.NewGuid()], cancellationToken);
+            Assert.False(unknownGroupAssignment.IsSuccess);
+
+            var restoredTemplate = await permissionGroupStore.UpdateGroupPermissionsAsync(
+                employeeGroupId,
+                [PermissionCatalog.TimesheetsRead, PermissionCatalog.PositionsWrite, PermissionCatalog.PositionsRead],
+                cancellationToken);
+            Assert.True(restoredTemplate.IsSuccess);
+            Assert.True(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsRead, cancellationToken));
+
+            var managerGroupId = permissionSnapshot.Groups
+                .Single(group => group.Name == PermissionCatalog.ManagerRole)
+                .GroupId;
+            var reassignedGroups = await permissionGroupStore.UpdateUserGroupsAsync(
+                employeeUser.Id,
+                [managerGroupId],
+                cancellationToken);
+            Assert.True(reassignedGroups.IsSuccess);
+            Assert.False(await permissionService.IsInGroupAsync(employeeUser.Id, PermissionCatalog.EmployeeRole, cancellationToken));
+            Assert.True(await permissionService.IsInGroupAsync(employeeUser.Id, PermissionCatalog.ManagerRole, cancellationToken));
+            Assert.True(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.TimesheetsExecute, cancellationToken));
+            Assert.False(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.TimesheetsWrite, cancellationToken));
+            var missingGroupUpdate = await permissionGroupStore.UpdateGroupPermissionsAsync(
+                Guid.NewGuid(), [PermissionCatalog.PositionsRead], cancellationToken);
+            Assert.False(missingGroupUpdate.IsSuccess);
+            var missingUserUpdate = await permissionGroupStore.UpdateUserGroupsAsync(
+                Guid.NewGuid(), [managerGroupId], cancellationToken);
+            Assert.False(missingUserUpdate.IsSuccess);
 
             var auditWriter = scope.ServiceProvider.GetRequiredService<IAuditWriter>();
             var occurredAtUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
@@ -530,5 +598,30 @@ public sealed class IdentityInfrastructureTests
             Assert.Null(await accountStore.FindByIdAsync(registeredId, cancellationToken));
             Assert.Null(await accountStore.ExportAsync(registeredId, cancellationToken));
         }
+
+        var defaultConfiguration = new ConfigurationBuilder().Build();
+        await IdentitySeeder.SeedAsync(serviceProvider, defaultConfiguration, cancellationToken);
+        using (var scope = serviceProvider.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var defaultAdmin = await userManager.FindByEmailAsync(SeedOptions.DefaultAdminEmail);
+            Assert.NotNull(defaultAdmin);
+            Assert.Equal(SeedOptions.DefaultAdminDisplayName, defaultAdmin.DisplayName);
+            Assert.True(await userManager.IsInRoleAsync(defaultAdmin, PermissionCatalog.AdminRole));
+        }
+
+        await IdentitySeeder.SeedAsync(serviceProvider, (SeedOptions?)null, cancellationToken);
+        await IdentitySeeder.SeedAsync(
+            serviceProvider, new SeedOptions(" ", "Admin123!", "Ignored"), cancellationToken);
+        var missingPassword = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => IdentitySeeder.SeedAsync(
+                serviceProvider, new SeedOptions("nopassword@example.com", null, "No Password"), cancellationToken));
+        Assert.Equal("Seed admin password is required to create the admin user.", missingPassword.Message);
+        await IdentitySeeder.SeedAsync(
+            serviceProvider, new SeedOptions("no-display@example.com", "Admin123!", null), cancellationToken);
+        var invalidPassword = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => IdentitySeeder.SeedAsync(
+                serviceProvider, new SeedOptions("badpassword@example.com", "x", "Bad"), cancellationToken));
+        Assert.Contains("Failed to create seed admin user", invalidPassword.Message);
     }
 }
