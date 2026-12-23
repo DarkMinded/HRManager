@@ -33,7 +33,7 @@ var app = builder.Build();
 // Apply pending EF Core migrations and seed identity/permissions when explicitly enabled.
 if (app.Configuration.GetValue<bool>("ApplyMigrationsOnStartup"))
 {
-    using var scope = app.Services.CreateScope();
+    await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
     await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
 }
