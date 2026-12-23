@@ -23,6 +23,8 @@ internal sealed class FakePermissionService : IPermissionService
 
     public void Grant(Guid userId, string permissionKey) => _grants.Add((userId, permissionKey));
 
+    public void Revoke(Guid userId, string permissionKey) => _grants.Remove((userId, permissionKey));
+
     public Task<bool> HasPermissionAsync(Guid userId, string permissionKey, CancellationToken cancellationToken = default) =>
         Task.FromResult(_grants.Contains((userId, permissionKey)));
 }
@@ -77,6 +79,8 @@ internal sealed class TestApplicationHost : IDisposable
             configuration.RegisterServicesFromAssembly(typeof(TestApplicationHost).Assembly));
         services.AddSingleton<IEmployeeRepository>(Employees);
         services.AddSingleton<IPositionRepository>(Positions);
+        services.AddSingleton<ITimesheetRepository>(Timesheets);
+        services.AddSingleton<ITimesheetStatusRepository>(TimesheetStatuses);
         services.AddSingleton<ICurrentUser>(CurrentUser);
         services.AddSingleton<IPermissionService>(Permissions);
         services.AddSingleton<IAuditWriter>(Audit);
@@ -87,6 +91,8 @@ internal sealed class TestApplicationHost : IDisposable
 
     public RecordingEmployeeRepository Employees { get; } = new();
     public RecordingPositionRepository Positions { get; } = new();
+    public RecordingTimesheetRepository Timesheets { get; } = new();
+    public RecordingTimesheetStatusRepository TimesheetStatuses { get; } = new();
     public RecordingAuditWriter Audit { get; } = new();
     public RecordingUnitOfWork UnitOfWork { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();

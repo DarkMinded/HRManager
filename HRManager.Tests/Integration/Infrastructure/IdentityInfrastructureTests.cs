@@ -336,6 +336,72 @@ public sealed class IdentityInfrastructureTests
             Assert.Equal(2500m, storedSalary.Money);
             Assert.Equal(contract.Id, storedSalary.ContractId);
             Assert.Equal(relatedEmployee.Id, storedSalary.EmployeeId);
+
+            var timesheetRepository = scope.ServiceProvider.GetRequiredService<ITimesheetRepository>();
+            var timesheetStatusRepository = scope.ServiceProvider.GetRequiredService<ITimesheetStatusRepository>();
+            var draftStatus = await timesheetStatusRepository.GetByNameAsync(
+                TimesheetStatusCatalog.Draft,
+                cancellationToken);
+            Assert.NotNull(draftStatus);
+            var weekStart = new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc);
+            var timesheet = new Timesheet(admin.Id, weekStart, draftStatus);
+            var entry = timesheet.AddEntry(weekStart.AddDays(1), 7.5m, "Development");
+            await timesheetRepository.AddAsync(timesheet, cancellationToken);
+
+            var fetchedById = await timesheetRepository.GetByIdAsync(timesheet.Id, cancellationToken);
+            Assert.NotNull(fetchedById);
+            Assert.Equal(TimesheetStatusCatalog.Draft, fetchedById.Status.Name);
+
+            context.ChangeTracker.Clear();
+            var detachedForUpdate = await timesheetRepository.GetByUserAndWeekReadOnlyAsync(
+                admin.Id,
+                weekStart,
+                cancellationToken);
+            Assert.NotNull(detachedForUpdate);
+            await timesheetRepository.UpdateAsync(detachedForUpdate, cancellationToken);
+
+            context.ChangeTracker.Clear();
+            var storedTimesheet = await timesheetRepository.GetByUserAndWeekReadOnlyAsync(
+                admin.Id,
+                weekStart,
+                cancellationToken);
+            Assert.NotNull(storedTimesheet);
+            Assert.Equal(TimesheetStatusCatalog.Draft, storedTimesheet.Status.Name);
+            Assert.Equal("Development", Assert.Single(storedTimesheet.Entries).Description);
+            Assert.Empty(context.ChangeTracker.Entries<Timesheet>());
+
+            var submittedStatus = await timesheetStatusRepository.GetByNameAsync(
+                TimesheetStatusCatalog.Submitted,
+                cancellationToken);
+            Assert.NotNull(submittedStatus);
+            var trackedTimesheet = await timesheetRepository.GetByUserAndWeekAsync(
+                admin.Id,
+                weekStart,
+                cancellationToken);
+            Assert.NotNull(trackedTimesheet);
+            trackedTimesheet.ChangeStatus(submittedStatus);
+            await timesheetRepository.UpdateAsync(trackedTimesheet, cancellationToken);
+
+            context.ChangeTracker.Clear();
+            var submitted = Assert.Single(await timesheetRepository.GetSubmittedAsync(cancellationToken));
+            Assert.Equal(admin.Email, submitted.UserName);
+            Assert.Equal(timesheet.Id, submitted.Timesheet.Id);
+            Assert.Equal(TimesheetStatusCatalog.Submitted, submitted.Timesheet.Status.Name);
+
+            var trackedForDelete = await timesheetRepository.GetByUserAndWeekAsync(
+                admin.Id,
+                weekStart,
+                cancellationToken);
+            Assert.NotNull(trackedForDelete);
+            Assert.True(trackedForDelete.RemoveEntry(entry.Id));
+            await timesheetRepository.UpdateAsync(trackedForDelete, cancellationToken);
+            context.ChangeTracker.Clear();
+            var afterDelete = await timesheetRepository.GetByUserAndWeekReadOnlyAsync(
+                admin.Id,
+                weekStart,
+                cancellationToken);
+            Assert.NotNull(afterDelete);
+            Assert.Empty(afterDelete.Entries);
         }
     }
 }

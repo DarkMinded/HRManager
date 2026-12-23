@@ -66,6 +66,13 @@ public static class IdentitySeeder
             outcome => outcome.Name,
             cancellationToken);
 
+        await EnsureLookupsAsync(
+            context.TimesheetStatuses,
+            TimesheetStatusCatalog.All,
+            name => new TimesheetStatus(name),
+            status => status.Name,
+            cancellationToken);
+
         await context.SaveChangesAsync(cancellationToken);
 
         var existingRolePermissions = await context.RolePermissions

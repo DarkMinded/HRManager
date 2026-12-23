@@ -25,7 +25,14 @@ public class EntityContractTests
         new("Permission", () => new Permission("positions", new PermissionAction("Read"), "View positions")),
         new("RolePermission", () => new RolePermission(Guid.NewGuid(), Guid.NewGuid())),
         new("AuditOutcome", () => new AuditOutcome("Success")),
-        new("AuditLog", () => new AuditLog("positions.create", "Position", null, new AuditOutcome("Success"), null, null, UtcNow, null))
+        new("AuditLog", () => new AuditLog("positions.create", "Position", null, new AuditOutcome("Success"), null, null, UtcNow, null)),
+        new("TimesheetStatus", () => new TimesheetStatus("Draft")),
+        new("Timesheet", () => new Timesheet(Guid.NewGuid(), new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc), new TimesheetStatus("Draft"))),
+        new("TimesheetEntry", () =>
+        {
+            var timesheet = new Timesheet(Guid.NewGuid(), new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc), new TimesheetStatus("Draft"));
+            return new TimesheetEntry(timesheet, new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc), 8m, "Development");
+        })
     ];
 
     public static TheoryData<EntityFactory> EntityFactories => new(Factories);

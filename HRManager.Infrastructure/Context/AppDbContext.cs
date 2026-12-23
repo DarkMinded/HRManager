@@ -28,6 +28,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<RolePermission> RolePermissions { get; set; } = null!;
     public DbSet<AuditOutcome> AuditOutcomes { get; set; } = null!;
     public DbSet<AuditLog> AuditLogs { get; set; } = null!;
+    public DbSet<TimesheetStatus> TimesheetStatuses { get; set; } = null!;
+    public DbSet<Timesheet> Timesheets { get; set; } = null!;
+    public DbSet<TimesheetEntry> TimesheetEntries { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -223,6 +226,44 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .WithMany()
                 .HasForeignKey(auditLog => auditLog.OutcomeId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<TimesheetStatus>(entity =>
+        {
+            entity.ToTable("TimesheetStatuses");
+            entity.HasKey(status => status.Id);
+            entity.Property(status => status.Name).IsRequired();
+            entity.HasIndex(status => status.Name).IsUnique();
+        });
+
+        builder.Entity<Timesheet>(entity =>
+        {
+            entity.ToTable("Timesheets");
+            entity.HasKey(timesheet => timesheet.Id);
+            entity.HasIndex(timesheet => new { timesheet.UserId, timesheet.WeekStartDate }).IsUnique();
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(timesheet => timesheet.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(timesheet => timesheet.Status)
+                .WithMany()
+                .HasForeignKey(timesheet => timesheet.StatusId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasMany(timesheet => timesheet.Entries)
+                .WithOne(entry => entry.Timesheet)
+                .HasForeignKey(entry => entry.TimesheetId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TimesheetEntry>(entity =>
+        {
+            entity.ToTable("TimesheetEntries");
+            entity.HasKey(entry => entry.Id);
+            entity.Property(entry => entry.Description).IsRequired();
+            entity.Property(entry => entry.Hours).HasPrecision(5, 2);
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())

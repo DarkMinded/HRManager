@@ -65,6 +65,8 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<IPositionRepository, PositionRepository>();
+        services.AddScoped<ITimesheetRepository, TimesheetRepository>();
+        services.AddScoped<ITimesheetStatusRepository, TimesheetStatusRepository>();
 
         return services;
     }
