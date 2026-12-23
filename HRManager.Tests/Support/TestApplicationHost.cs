@@ -1,4 +1,5 @@
 using HRManager.Application;
+using HRManager.Application.Auth;
 using HRManager.Application.Common;
 using HRManager.Application.Security;
 using HRManager.Domain.Interfaces;
@@ -81,6 +82,8 @@ internal sealed class TestApplicationHost : IDisposable
         services.AddSingleton<IPositionRepository>(Positions);
         services.AddSingleton<ITimesheetRepository>(Timesheets);
         services.AddSingleton<ITimesheetStatusRepository>(TimesheetStatuses);
+        services.AddSingleton<IAccountStore>(Accounts);
+        services.AddSingleton<IAuthLookupRepository>(AuthLookups);
         services.AddSingleton<ICurrentUser>(CurrentUser);
         services.AddSingleton<IPermissionService>(Permissions);
         services.AddSingleton<IAuditWriter>(Audit);
@@ -93,6 +96,8 @@ internal sealed class TestApplicationHost : IDisposable
     public RecordingPositionRepository Positions { get; } = new();
     public RecordingTimesheetRepository Timesheets { get; } = new();
     public RecordingTimesheetStatusRepository TimesheetStatuses { get; } = new();
+    public RecordingAccountStore Accounts { get; } = new();
+    public RecordingAuthLookupRepository AuthLookups { get; } = new();
     public RecordingAuditWriter Audit { get; } = new();
     public RecordingUnitOfWork UnitOfWork { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();

@@ -27,6 +27,12 @@ public static class PermissionCatalog
     public const string TimesheetsRead = "timesheets.read";
     public const string TimesheetsWrite = "timesheets.write";
     public const string TimesheetsExecute = "timesheets.execute";
+    public const string AccountsRead = "accounts.read";
+    public const string AccountsWrite = "accounts.write";
+    public const string AccountsExecute = "accounts.execute";
+    public const string RolesRead = "roles.read";
+    public const string RolesWrite = "roles.write";
+    public const string RolesExecute = "roles.execute";
 
     public static IReadOnlyList<string> Roles { get; } =
     [
@@ -47,7 +53,13 @@ public static class PermissionCatalog
         new(EmployeesWrite, "employees", WriteAction, "Create and edit employee records"),
         new(TimesheetsRead, "timesheets", ReadAction, "View own timesheet"),
         new(TimesheetsWrite, "timesheets", WriteAction, "Create, edit, and submit own timesheet"),
-        new(TimesheetsExecute, "timesheets", ExecuteAction, "Approve or reject submitted timesheets")
+        new(TimesheetsExecute, "timesheets", ExecuteAction, "Approve or reject submitted timesheets"),
+        new(AccountsRead, "accounts", ReadAction, "View and export own account data"),
+        new(AccountsWrite, "accounts", WriteAction, "Update own account profile and linked identities"),
+        new(AccountsExecute, "accounts", ExecuteAction, "Erase own account and personal data"),
+        new(RolesRead, "roles", ReadAction, "View roles"),
+        new(RolesWrite, "roles", WriteAction, "Create and edit roles"),
+        new(RolesExecute, "roles", ExecuteAction, "Delete and restore roles")
     ];
 
     public static IReadOnlyList<string> DefaultPermissionsFor(string role)
@@ -64,12 +76,47 @@ public static class PermissionCatalog
                 EmployeesWrite,
                 TimesheetsRead,
                 TimesheetsWrite,
-                TimesheetsExecute
+                TimesheetsExecute,
+                AccountsRead,
+                AccountsWrite,
+                AccountsExecute,
+                RolesRead
             ],
-            LegalRole => [PositionsRead, EmployeesRead, TimesheetsRead],
-            ManagerRole => [PositionsRead, EmployeesRead, TimesheetsRead, TimesheetsExecute],
-            EmployeeRole => [PositionsRead, TimesheetsRead, TimesheetsWrite],
-            ProspectRole => [PositionsRead],
+            LegalRole =>
+            [
+                PositionsRead,
+                EmployeesRead,
+                TimesheetsRead,
+                AccountsRead,
+                AccountsWrite,
+                AccountsExecute
+            ],
+            ManagerRole =>
+            [
+                PositionsRead,
+                EmployeesRead,
+                TimesheetsRead,
+                TimesheetsExecute,
+                AccountsRead,
+                AccountsWrite,
+                AccountsExecute
+            ],
+            EmployeeRole =>
+            [
+                PositionsRead,
+                TimesheetsRead,
+                TimesheetsWrite,
+                AccountsRead,
+                AccountsWrite,
+                AccountsExecute
+            ],
+            ProspectRole =>
+            [
+                PositionsRead,
+                AccountsRead,
+                AccountsWrite,
+                AccountsExecute
+            ],
             _ => []
         };
     }

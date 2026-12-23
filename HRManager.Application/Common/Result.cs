@@ -46,6 +46,8 @@ public class Result
 
     public static Result<T> Failure<T>(params ResultError[] errors) => new(false, default, errors);
 
+    public static Result<T> Failure<T>(IReadOnlyList<ResultError> errors) => new(false, default, errors);
+
     public static Result<T> ValidationFailure<T>(IEnumerable<string> messages) =>
         new(false, default, messages.Select(message => new ResultError(ResultErrorType.Validation, message)).ToList());
 

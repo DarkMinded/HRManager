@@ -32,7 +32,12 @@ public class EntityContractTests
         {
             var timesheet = new Timesheet(Guid.NewGuid(), new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc), new TimesheetStatus("Draft"));
             return new TimesheetEntry(timesheet, new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc), 8m, "Development");
-        })
+        }),
+        new("IdentityProvider", () => new IdentityProvider("Google")),
+        new("ConsentType", () => new ConsentType("PrivacyNotice")),
+        new("ExternalIdentity", () => new ExternalIdentity(Guid.NewGuid(), new IdentityProvider("Google"), "subject")),
+        new("UserConsent", () => new UserConsent(Guid.NewGuid(), new ConsentType("PrivacyNotice"), "2026-12-23")),
+        new("PendingPasswordSetup", () => new PendingPasswordSetup(Guid.NewGuid()))
     ];
 
     public static TheoryData<EntityFactory> EntityFactories => new(Factories);
