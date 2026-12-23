@@ -64,6 +64,12 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
             await WaitForPathAsync(page, "/positions");
             await page.GetByText("Senior Developer").WaitForAsync();
 
+            await page.ClickAsync("a[href='/permissions']");
+            await WaitForPathAsync(page, "/permissions");
+            await page.GetByText("Permission management").WaitForAsync();
+            await page.GetByText("Groups are permission templates").WaitForAsync();
+            await page.GetByText("employee@example.com").WaitForAsync();
+
             await page.ClickAsync("a[href='/logout']");
             await WaitForPathAsync(page, "/logout");
             await page.ClickAsync("button[type=submit]");
@@ -88,6 +94,11 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
 
             await page.GotoAsync(
                 $"{_fixture.BaseUrl}/positions/deleted",
+                new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+            await page.GetByText("Access denied").WaitForAsync();
+
+            await page.GotoAsync(
+                $"{_fixture.BaseUrl}/permissions",
                 new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
             await page.GetByText("Access denied").WaitForAsync();
         });

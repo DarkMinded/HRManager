@@ -12,6 +12,11 @@
                     <a class="nav-link" href="/timesheets">Timesheet</a>
                     <a class="nav-link" href="/timesheets/review">Review timesheets</a>
                     <a class="nav-link" href="/account/privacy">My data</a>
+                    <AuthorizeView Roles="@PermissionCatalog.AdminRole">
+                        <Authorized>
+                            <a class="nav-link" href="/permissions">Permissions</a>
+                        </Authorized>
+                    </AuthorizeView>
                     <a class="nav-link" href="/privacy">Privacy</a>
                 </div>
                 <AuthorizeView>
