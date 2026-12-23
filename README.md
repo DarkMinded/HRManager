@@ -9,8 +9,8 @@ Browser-based HR portal and REST API built with .NET 10, Blazor Web App (Interac
 | `HRManager.Domain` | Entities, domain invariants, soft-delete/audit fields, repository interfaces. No infrastructure concerns. |
 | `HRManager.Application` | MediatR requests/handlers, validation, authorization, auditing behaviors, Result/error types, permission catalog. |
 | `HRManager.Infrastructure` | Shared `AppDbContext`, Identity stores, repositories, permission service, audit writer, seeding, provider selection. |
-| `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`). |
-| `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`). |
+| `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`, `AddPersistedLookups`). |
+| `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`, `AddPersistedLookups`). |
 | `HRManager.WebUI` | Blazor Web App Interactive Server portal (cookie login/logout, permission policies, Positions pages). |
 | `HRManager.API` | Minimal API REST host for external clients and future MAUI clients. |
 | `HRManager.UI` | Existing .NET MAUI client (future portal companion). |
@@ -26,8 +26,9 @@ All entity IDs and foreign keys are `Guid`/`Guid?`. Every domain entity inherits
 - Permissions are modeled as entity/UI object operations: `Read`, `Write`, and `Execute`.
   Unauthorized access is blocked with an explicit result (`Unauthorized`/`Forbidden`) and audited, not silently hidden.
 - **Never use enums to store states or other persisted values.** Persisted states and categories live in lookup
-  tables/entities referenced by foreign keys (for example `ContactType`, `HREventType`). C# enums are allowed only
-  for in-memory control flow that is never mapped to the database (for example `ResultErrorType`).
+  tables/entities referenced by foreign keys (for example `ContactType`, `HREventType`, `PermissionAction`,
+  `AuditOutcome`). C# enums are allowed only for in-memory control flow that is never mapped to the database
+  (for example `ResultErrorType`).
 - **Every data entity must exist in the database, including authentication entities.** Users, roles, permissions,
   and role permissions are persisted entities/tables (`ApplicationUser`, `ApplicationRole`, `Permission`,
   `RolePermission`), not enums or configuration-only values.
@@ -61,7 +62,7 @@ Run the REST API locally:
 dotnet run --project HRManager.API
 ```
 
-Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__AdminPassword` to apply provider migrations and seed roles, permissions, and an initial admin account. Seeding is idempotent.
+Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__AdminPassword` to apply provider migrations and seed lookup rows, roles, permissions, and an initial admin account. Seeding is idempotent, and lookup rows are seeded as persisted entities rather than enums.
 
 ## Build notes
 
