@@ -121,19 +121,20 @@ public class PositionEndpointsTests
             _currentUser = currentUser;
         }
 
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
-            if (!_currentUser.IsAuthenticated)
-                return Task.FromResult(AuthenticateResult.NoResult());
+            var currentUser = await _currentUser.GetCurrentUserAsync(Context.RequestAborted);
+            if (!currentUser.IsAuthenticated)
+                return AuthenticateResult.NoResult();
 
             var identity = new ClaimsIdentity(
                 [
-                    new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-                    new Claim(ClaimTypes.Name, "test-user@example.com")
+                    new Claim(ClaimTypes.NameIdentifier, currentUser.UserId?.ToString() ?? Guid.NewGuid().ToString()),
+                    new Claim(ClaimTypes.Name, currentUser.UserName ?? "test-user@example.com")
                 ],
                 "Test");
-            return Task.FromResult(AuthenticateResult.Success(
-                new AuthenticationTicket(new ClaimsPrincipal(identity), "Test")));
+            return AuthenticateResult.Success(
+                new AuthenticationTicket(new ClaimsPrincipal(identity), "Test"));
         }
     }
 }

@@ -1,5 +1,6 @@
 using HRManager.Application.Common;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 
 namespace HRManager.Infrastructure.Identity;
 
@@ -28,10 +29,12 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
         AuthorizationHandlerContext context,
         PermissionRequirement requirement)
     {
-        if (!_currentUser.IsAuthenticated || _currentUser.UserId is not Guid userId)
+        var cancellationToken = (context.Resource as HttpContext)?.RequestAborted ?? CancellationToken.None;
+        var currentUser = await _currentUser.GetCurrentUserAsync(cancellationToken);
+        if (!currentUser.IsAuthenticated || currentUser.UserId is not Guid userId)
             return;
 
-        if (await _permissionService.HasPermissionAsync(userId, requirement.PermissionKey))
+        if (await _permissionService.HasPermissionAsync(userId, requirement.PermissionKey, cancellationToken))
             context.Succeed(requirement);
     }
 }

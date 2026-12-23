@@ -46,7 +46,8 @@ public sealed class RestorePositionHandler : IRequestHandler<RestorePositionComm
         if (!position.IsDeleted)
             return Result.Success();
 
-        position.Restore(_timeProvider.GetUtcNow().UtcDateTime, _currentUser.UserId);
+        var currentUser = await _currentUser.GetCurrentUserAsync(cancellationToken);
+        position.Restore(_timeProvider.GetUtcNow().UtcDateTime, currentUser.UserId);
         await _repository.UpdateAsync(position, cancellationToken);
         return Result.Success();
     }

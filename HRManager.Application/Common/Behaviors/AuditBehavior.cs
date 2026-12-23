@@ -30,6 +30,7 @@ public sealed class AuditBehavior<TRequest, TResponse>
         if (request is not IAuditedRequest audited)
             return await next(cancellationToken);
 
+        var currentUser = await _currentUser.GetCurrentUserAsync(cancellationToken);
         TResponse result;
         try
         {
@@ -39,6 +40,7 @@ public sealed class AuditBehavior<TRequest, TResponse>
         {
             await WriteAuditAsync(
                 audited,
+                currentUser,
                 AuditOutcome.Failure,
                 $"{exception.GetType().Name}: {exception.Message}",
                 cancellationToken);
@@ -51,6 +53,7 @@ public sealed class AuditBehavior<TRequest, TResponse>
 
         await WriteAuditAsync(
             audited,
+            currentUser,
             result.IsSuccess ? AuditOutcome.Success : AuditOutcome.Failure,
             details,
             cancellationToken);
@@ -60,6 +63,7 @@ public sealed class AuditBehavior<TRequest, TResponse>
 
     private Task WriteAuditAsync(
         IAuditedRequest audited,
+        CurrentUserInfo currentUser,
         AuditOutcome outcome,
         string? details,
         CancellationToken cancellationToken)
@@ -71,8 +75,8 @@ public sealed class AuditBehavior<TRequest, TResponse>
                 EntityId: null,
                 Outcome: outcome,
                 Details: details,
-                UserId: _currentUser.UserId,
-                UserName: _currentUser.UserName,
+                UserId: currentUser.UserId,
+                UserName: currentUser.UserName,
                 OccurredAtUtc: _timeProvider.GetUtcNow().UtcDateTime),
             cancellationToken);
     }

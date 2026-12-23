@@ -10,14 +10,15 @@ namespace HRManager.Tests.Unit.Infrastructure;
 public class AuthorizationInfrastructureTests
 {
     [Fact]
-    public void HttpContextCurrentUserReadsClaims()
+    public async Task HttpContextCurrentUserReadsClaims()
     {
         var accessor = new HttpContextAccessor();
         var currentUser = new HttpContextCurrentUser(accessor);
 
-        Assert.False(currentUser.IsAuthenticated);
-        Assert.Null(currentUser.UserId);
-        Assert.Null(currentUser.UserName);
+        var anonymous = await currentUser.GetCurrentUserAsync(TestContext.Current.CancellationToken);
+        Assert.False(anonymous.IsAuthenticated);
+        Assert.Null(anonymous.UserId);
+        Assert.Null(anonymous.UserName);
 
         var userId = Guid.NewGuid();
         var identity = new ClaimsIdentity(
@@ -28,14 +29,15 @@ public class AuthorizationInfrastructureTests
             authenticationType: "Test");
         accessor.HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
 
-        Assert.True(currentUser.IsAuthenticated);
-        Assert.Equal(userId, currentUser.UserId);
-        Assert.Equal("jane@example.com", currentUser.UserName);
+        var user = await currentUser.GetCurrentUserAsync(TestContext.Current.CancellationToken);
+        Assert.True(user.IsAuthenticated);
+        Assert.Equal(userId, user.UserId);
+        Assert.Equal("jane@example.com", user.UserName);
 
         accessor.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, "not-a-guid")],
             authenticationType: "Test"));
-        Assert.Null(currentUser.UserId);
+        Assert.Null((await currentUser.GetCurrentUserAsync(TestContext.Current.CancellationToken)).UserId);
     }
 
     [Fact]
@@ -46,7 +48,10 @@ public class AuthorizationInfrastructureTests
         var handler = new PermissionAuthorizationHandler(currentUser, permissions);
         var requirement = new PermissionRequirement("positions.read");
 
-        var anonymousContext = new AuthorizationHandlerContext([requirement], new ClaimsPrincipal(), null);
+        var anonymousContext = new AuthorizationHandlerContext(
+            [requirement],
+            new ClaimsPrincipal(),
+            new DefaultHttpContext());
         await handler.HandleAsync(anonymousContext);
         Assert.False(anonymousContext.HasSucceeded);
 

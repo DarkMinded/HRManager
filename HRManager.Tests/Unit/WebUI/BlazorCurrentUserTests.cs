@@ -9,7 +9,7 @@ namespace HRManager.Tests.Unit.WebUI;
 public class BlazorCurrentUserTests
 {
     [Fact]
-    public void ReadsUserFromHttpContextWhenAvailable()
+    public async Task ReadsUserFromHttpContextWhenAvailable()
     {
         var userId = Guid.NewGuid();
         var accessor = new HttpContextAccessor
@@ -26,14 +26,15 @@ public class BlazorCurrentUserTests
         };
 
         var currentUser = new BlazorCurrentUser(accessor, new StubAuthenticationStateProvider(new ClaimsPrincipal()));
+        var user = await currentUser.GetCurrentUserAsync(TestContext.Current.CancellationToken);
 
-        Assert.True(currentUser.IsAuthenticated);
-        Assert.Equal(userId, currentUser.UserId);
-        Assert.Equal("jane@example.com", currentUser.UserName);
+        Assert.True(user.IsAuthenticated);
+        Assert.Equal(userId, user.UserId);
+        Assert.Equal("jane@example.com", user.UserName);
     }
 
     [Fact]
-    public void FallsBackToAuthenticationStateProviderAndHandlesFailures()
+    public async Task FallsBackToAuthenticationStateProviderAndHandlesFailures()
     {
         var userId = Guid.NewGuid();
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
@@ -46,23 +47,65 @@ public class BlazorCurrentUserTests
             new HttpContextAccessor(),
             new StubAuthenticationStateProvider(principal));
 
-        Assert.True(currentUser.IsAuthenticated);
-        Assert.Equal(userId, currentUser.UserId);
-        Assert.Equal("circuit@example.com", currentUser.UserName);
+        var user = await currentUser.GetCurrentUserAsync(TestContext.Current.CancellationToken);
+        Assert.True(user.IsAuthenticated);
+        Assert.Equal(userId, user.UserId);
+        Assert.Equal("circuit@example.com", user.UserName);
 
         var failing = new BlazorCurrentUser(
             new HttpContextAccessor(),
             new ThrowingAuthenticationStateProvider());
-        Assert.False(failing.IsAuthenticated);
-        Assert.Null(failing.UserId);
-        Assert.Null(failing.UserName);
+        var anonymous = await failing.GetCurrentUserAsync(TestContext.Current.CancellationToken);
+        Assert.False(anonymous.IsAuthenticated);
+        Assert.Null(anonymous.UserId);
+        Assert.Null(anonymous.UserName);
 
         var invalidId = new BlazorCurrentUser(
             new HttpContextAccessor(),
             new StubAuthenticationStateProvider(new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, "not-a-guid")],
                 authenticationType: "Test"))));
-        Assert.Null(invalidId.UserId);
+        Assert.Null((await invalidId.GetCurrentUserAsync(TestContext.Current.CancellationToken)).UserId);
+    }
+
+    [Fact]
+    public async Task DoesNotBlockWhileAuthenticationStateIsPending()
+    {
+        var completion = new TaskCompletionSource<AuthenticationState>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var currentUser = new BlazorCurrentUser(
+            new HttpContextAccessor(),
+            new DeferredAuthenticationStateProvider(completion.Task));
+
+        var pending = currentUser.GetCurrentUserAsync(TestContext.Current.CancellationToken);
+        Assert.False(pending.IsCompleted);
+
+        var userId = Guid.NewGuid();
+        completion.SetResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(ClaimTypes.Name, "deferred@example.com")
+            ],
+            authenticationType: "Test"))));
+
+        var user = await pending;
+        Assert.True(user.IsAuthenticated);
+        Assert.Equal(userId, user.UserId);
+        Assert.Equal("deferred@example.com", user.UserName);
+    }
+
+    [Fact]
+    public async Task HonorCancellationWhileWaitingForAuthenticationState()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var currentUser = new BlazorCurrentUser(
+            new HttpContextAccessor(),
+            new DeferredAuthenticationStateProvider(
+                new TaskCompletionSource<AuthenticationState>().Task));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => currentUser.GetCurrentUserAsync(cancellation.Token));
     }
 
     private sealed class StubAuthenticationStateProvider : AuthenticationStateProvider
@@ -82,5 +125,17 @@ public class BlazorCurrentUserTests
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
             throw new InvalidOperationException("No circuit.");
+    }
+
+    private sealed class DeferredAuthenticationStateProvider : AuthenticationStateProvider
+    {
+        private readonly Task<AuthenticationState> _task;
+
+        public DeferredAuthenticationStateProvider(Task<AuthenticationState> task)
+        {
+            _task = task;
+        }
+
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => _task;
     }
 }

@@ -12,6 +12,9 @@ internal sealed class FakeCurrentUser : ICurrentUser
     public Guid? UserId { get; set; }
     public string? UserName { get; set; }
     public bool IsAuthenticated => UserId.HasValue;
+
+    public Task<CurrentUserInfo> GetCurrentUserAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new CurrentUserInfo(UserId, UserName, IsAuthenticated));
 }
 
 internal sealed class FakePermissionService : IPermissionService

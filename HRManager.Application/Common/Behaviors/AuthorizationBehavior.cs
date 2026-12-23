@@ -33,9 +33,15 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>
         if (request is not IRequirePermission required)
             return await next(cancellationToken);
 
-        if (!_currentUser.IsAuthenticated || _currentUser.UserId is not Guid userId)
+        var currentUser = await _currentUser.GetCurrentUserAsync(cancellationToken);
+        if (!currentUser.IsAuthenticated || currentUser.UserId is not Guid userId)
         {
-            await WriteDeniedAuditAsync(required.PermissionKey, null, "Authentication required.", cancellationToken);
+            await WriteDeniedAuditAsync(
+                required.PermissionKey,
+                null,
+                currentUser.UserName,
+                "Authentication required.",
+                cancellationToken);
             return Result.CreateFailure<TResponse>(
                 [new ResultError(ResultErrorType.Unauthorized, "Authentication required.")]);
         }
@@ -45,6 +51,7 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>
             await WriteDeniedAuditAsync(
                 required.PermissionKey,
                 userId,
+                currentUser.UserName,
                 $"Permission '{required.PermissionKey}' is required.",
                 cancellationToken);
             return Result.CreateFailure<TResponse>(
@@ -57,6 +64,7 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>
     private Task WriteDeniedAuditAsync(
         string permissionKey,
         Guid? userId,
+        string? userName,
         string details,
         CancellationToken cancellationToken)
     {
@@ -68,7 +76,7 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>
                 Outcome: AuditOutcome.Denied,
                 Details: details,
                 UserId: userId,
-                UserName: _currentUser.UserName,
+                UserName: userName,
                 OccurredAtUtc: _timeProvider.GetUtcNow().UtcDateTime),
             cancellationToken);
     }
