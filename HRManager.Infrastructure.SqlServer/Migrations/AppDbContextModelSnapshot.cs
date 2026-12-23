@@ -48,8 +48,8 @@ namespace HRManager.Infrastructure.SqlServer.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<int>("Outcome")
-                        .HasColumnType("int");
+                    b.Property<Guid>("OutcomeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Target")
                         .HasColumnType("nvarchar(max)");
@@ -67,7 +67,42 @@ namespace HRManager.Infrastructure.SqlServer.Migrations
 
                     b.HasIndex("CreatedAtUtc");
 
+                    b.HasIndex("OutcomeId");
+
                     b.ToTable("AuditLogs", (string)null);
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.AuditOutcome", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("AuditOutcomes", (string)null);
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.BaseSalary", b =>
@@ -456,8 +491,8 @@ namespace HRManager.Infrastructure.SqlServer.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Action")
-                        .HasColumnType("int");
+                    b.Property<Guid>("ActionId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
@@ -488,10 +523,45 @@ namespace HRManager.Infrastructure.SqlServer.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ActionId");
+
                     b.HasIndex("Key")
                         .IsUnique();
 
                     b.ToTable("Permissions", (string)null);
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.PermissionAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("PermissionActions", (string)null);
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.Position", b =>
@@ -768,6 +838,17 @@ namespace HRManager.Infrastructure.SqlServer.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("HRManager.Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("HRManager.Domain.Entities.AuditOutcome", "Outcome")
+                        .WithMany()
+                        .HasForeignKey("OutcomeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Outcome");
+                });
+
             modelBuilder.Entity("HRManager.Domain.Entities.BaseSalary", b =>
                 {
                     b.HasOne("HRManager.Domain.Entities.Contract", "Contract")
@@ -870,6 +951,17 @@ namespace HRManager.Infrastructure.SqlServer.Migrations
                     b.Navigation("Employee");
 
                     b.Navigation("EventType");
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.Permission", b =>
+                {
+                    b.HasOne("HRManager.Domain.Entities.PermissionAction", "Action")
+                        .WithMany()
+                        .HasForeignKey("ActionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Action");
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.RolePermission", b =>

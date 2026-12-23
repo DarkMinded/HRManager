@@ -73,7 +73,7 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>
                 Action: "authorization.denied",
                 EntityType: "Permission",
                 EntityId: permissionKey,
-                Outcome: AuditOutcome.Denied,
+                Outcome: AuditOutcomeCatalog.Denied,
                 Details: details,
                 UserId: userId,
                 UserName: userName,

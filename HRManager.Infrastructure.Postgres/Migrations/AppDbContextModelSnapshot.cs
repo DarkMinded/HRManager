@@ -48,8 +48,8 @@ namespace HRManager.Infrastructure.Postgres.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("Outcome")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("OutcomeId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Target")
                         .HasColumnType("text");
@@ -67,7 +67,42 @@ namespace HRManager.Infrastructure.Postgres.Migrations
 
                     b.HasIndex("CreatedAtUtc");
 
+                    b.HasIndex("OutcomeId");
+
                     b.ToTable("AuditLogs", (string)null);
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.AuditOutcome", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("AuditOutcomes", (string)null);
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.BaseSalary", b =>
@@ -455,8 +490,8 @@ namespace HRManager.Infrastructure.Postgres.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Action")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("ActionId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -487,10 +522,45 @@ namespace HRManager.Infrastructure.Postgres.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ActionId");
+
                     b.HasIndex("Key")
                         .IsUnique();
 
                     b.ToTable("Permissions", (string)null);
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.PermissionAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("PermissionActions", (string)null);
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.Position", b =>
@@ -765,6 +835,17 @@ namespace HRManager.Infrastructure.Postgres.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("HRManager.Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("HRManager.Domain.Entities.AuditOutcome", "Outcome")
+                        .WithMany()
+                        .HasForeignKey("OutcomeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Outcome");
+                });
+
             modelBuilder.Entity("HRManager.Domain.Entities.BaseSalary", b =>
                 {
                     b.HasOne("HRManager.Domain.Entities.Contract", "Contract")
@@ -867,6 +948,17 @@ namespace HRManager.Infrastructure.Postgres.Migrations
                     b.Navigation("Employee");
 
                     b.Navigation("EventType");
+                });
+
+            modelBuilder.Entity("HRManager.Domain.Entities.Permission", b =>
+                {
+                    b.HasOne("HRManager.Domain.Entities.PermissionAction", "Action")
+                        .WithMany()
+                        .HasForeignKey("ActionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Action");
                 });
 
             modelBuilder.Entity("HRManager.Domain.Entities.RolePermission", b =>

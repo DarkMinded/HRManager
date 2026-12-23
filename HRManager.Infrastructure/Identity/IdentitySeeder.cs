@@ -1,3 +1,4 @@
+using HRManager.Application.Common;
 using HRManager.Application.Security;
 using HRManager.Domain.Entities;
 using HRManager.Infrastructure.Context;
@@ -36,6 +37,13 @@ public static class IdentitySeeder
             roles[roleName] = role;
         }
 
+        var actionsByName = await EnsureLookupsAsync(
+            context.PermissionActions,
+            PermissionCatalog.All.Select(definition => definition.Action),
+            name => new PermissionAction(name),
+            action => action.Name,
+            cancellationToken);
+
         var existingPermissions = await context.Permissions.ToListAsync(cancellationToken);
         var permissionsByKey = existingPermissions.ToDictionary(permission => permission.Key, StringComparer.Ordinal);
         foreach (var definition in PermissionCatalog.All)
@@ -43,10 +51,20 @@ public static class IdentitySeeder
             if (permissionsByKey.ContainsKey(definition.Key))
                 continue;
 
-            var permission = new Permission(definition.Resource, definition.Action, definition.Description);
+            var permission = new Permission(
+                definition.Resource,
+                actionsByName[definition.Action],
+                definition.Description);
             await context.Permissions.AddAsync(permission, cancellationToken);
             permissionsByKey[permission.Key] = permission;
         }
+
+        await EnsureLookupsAsync(
+            context.AuditOutcomes,
+            AuditOutcomeCatalog.All,
+            name => new AuditOutcome(name),
+            outcome => outcome.Name,
+            cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);
 
@@ -113,6 +131,29 @@ public static class IdentitySeeder
         var password = configuration["Seed:AdminPassword"];
         var displayName = configuration["Seed:AdminDisplayName"];
         return SeedAsync(services, new SeedOptions(email, password, displayName), cancellationToken);
+    }
+
+    private static async Task<Dictionary<string, TEntity>> EnsureLookupsAsync<TEntity>(
+        DbSet<TEntity> lookupSet,
+        IEnumerable<string> names,
+        Func<string, TEntity> create,
+        Func<TEntity, string> nameSelector,
+        CancellationToken cancellationToken)
+        where TEntity : Entity
+    {
+        var existing = await lookupSet.ToListAsync(cancellationToken);
+        var byName = existing.ToDictionary(nameSelector, StringComparer.Ordinal);
+        foreach (var name in names.Distinct(StringComparer.Ordinal))
+        {
+            if (byName.ContainsKey(name))
+                continue;
+
+            var entity = create(name);
+            await lookupSet.AddAsync(entity, cancellationToken);
+            byName[name] = entity;
+        }
+
+        return byName;
     }
 
     private static void EnsureSucceeded(IdentityResult result, string operation)

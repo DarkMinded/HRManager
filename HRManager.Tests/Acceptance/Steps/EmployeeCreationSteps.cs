@@ -97,7 +97,7 @@ public sealed class EmployeeCreationSteps : IDisposable
     {
         var audit = Assert.Single(_host.Audit.Entries);
         Assert.Equal("authorization.denied", audit.Action);
-        Assert.Equal(Domain.Entities.AuditOutcome.Denied, audit.Outcome);
+        Assert.Equal(AuditOutcomeCatalog.Denied, audit.Outcome);
     }
 
     public void Dispose() => _host.Dispose();

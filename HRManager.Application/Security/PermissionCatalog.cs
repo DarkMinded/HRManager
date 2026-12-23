@@ -1,15 +1,17 @@
-using HRManager.Domain.Entities;
-
 namespace HRManager.Application.Security;
 
 public sealed record PermissionDefinition(
     string Key,
     string Resource,
-    PermissionAction Action,
+    string Action,
     string Description);
 
 public static class PermissionCatalog
 {
+    public const string ReadAction = "Read";
+    public const string WriteAction = "Write";
+    public const string ExecuteAction = "Execute";
+
     public const string AdminRole = "Admin";
     public const string HrRole = "HR";
     public const string LegalRole = "Legal";
@@ -35,11 +37,11 @@ public static class PermissionCatalog
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
-        new(PositionsRead, "positions", PermissionAction.Read, "View positions"),
-        new(PositionsWrite, "positions", PermissionAction.Write, "Create and edit positions"),
-        new(PositionsExecute, "positions", PermissionAction.Execute, "Delete and restore positions"),
-        new(EmployeesRead, "employees", PermissionAction.Read, "View employee records"),
-        new(EmployeesWrite, "employees", PermissionAction.Write, "Create and edit employee records")
+        new(PositionsRead, "positions", ReadAction, "View positions"),
+        new(PositionsWrite, "positions", WriteAction, "Create and edit positions"),
+        new(PositionsExecute, "positions", ExecuteAction, "Delete and restore positions"),
+        new(EmployeesRead, "employees", ReadAction, "View employee records"),
+        new(EmployeesWrite, "employees", WriteAction, "Create and edit employee records")
     ];
 
     public static IReadOnlyList<string> DefaultPermissionsFor(string role)

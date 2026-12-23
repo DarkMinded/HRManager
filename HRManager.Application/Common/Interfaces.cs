@@ -11,7 +11,7 @@ public sealed record AuditLogEntry(
     string Action,
     string EntityType,
     string? EntityId,
-    AuditOutcome Outcome,
+    string Outcome,
     string? Details,
     Guid? UserId,
     string? UserName,

@@ -41,7 +41,7 @@ public sealed class AuditBehavior<TRequest, TResponse>
             await WriteAuditAsync(
                 audited,
                 currentUser,
-                AuditOutcome.Failure,
+                AuditOutcomeCatalog.Failure,
                 $"{exception.GetType().Name}: {exception.Message}",
                 cancellationToken);
             throw;
@@ -54,7 +54,7 @@ public sealed class AuditBehavior<TRequest, TResponse>
         await WriteAuditAsync(
             audited,
             currentUser,
-            result.IsSuccess ? AuditOutcome.Success : AuditOutcome.Failure,
+            result.IsSuccess ? AuditOutcomeCatalog.Success : AuditOutcomeCatalog.Failure,
             details,
             cancellationToken);
 
@@ -64,7 +64,7 @@ public sealed class AuditBehavior<TRequest, TResponse>
     private Task WriteAuditAsync(
         IAuditedRequest audited,
         CurrentUserInfo currentUser,
-        AuditOutcome outcome,
+        string outcome,
         string? details,
         CancellationToken cancellationToken)
     {

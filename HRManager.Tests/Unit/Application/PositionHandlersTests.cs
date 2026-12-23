@@ -34,7 +34,7 @@ public class PositionHandlersTests
         var audit = Assert.Single(host.Audit.Entries);
         Assert.Equal("positions.create", audit.Action);
         Assert.Equal("Position", audit.EntityType);
-        Assert.Equal(AuditOutcome.Success, audit.Outcome);
+        Assert.Equal(AuditOutcomeCatalog.Success, audit.Outcome);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public class PositionHandlersTests
         Assert.True(forbidden.IsForbidden);
         Assert.Empty(host.Positions.Items);
         var audit = Assert.Single(host.Audit.Entries);
-        Assert.Equal(AuditOutcome.Denied, audit.Outcome);
+        Assert.Equal(AuditOutcomeCatalog.Denied, audit.Outcome);
     }
 
     [Fact]

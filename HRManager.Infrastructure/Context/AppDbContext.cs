@@ -24,7 +24,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Document> Documents { get; set; } = null!;
     public DbSet<BaseSalary> BaseSalaries { get; set; } = null!;
     public DbSet<Permission> Permissions { get; set; } = null!;
+    public DbSet<PermissionAction> PermissionActions { get; set; } = null!;
     public DbSet<RolePermission> RolePermissions { get; set; } = null!;
+    public DbSet<AuditOutcome> AuditOutcomes { get; set; } = null!;
     public DbSet<AuditLog> AuditLogs { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -161,6 +163,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
+        builder.Entity<PermissionAction>(entity =>
+        {
+            entity.ToTable("PermissionActions");
+            entity.HasKey(action => action.Id);
+            entity.Property(action => action.Name).IsRequired();
+            entity.HasIndex(action => action.Name).IsUnique();
+        });
+
         builder.Entity<Permission>(entity =>
         {
             entity.ToTable("Permissions");
@@ -169,6 +179,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             entity.Property(permission => permission.Resource).IsRequired();
             entity.Property(permission => permission.Description).IsRequired();
             entity.HasIndex(permission => permission.Key).IsUnique();
+
+            entity.HasOne(permission => permission.Action)
+                .WithMany()
+                .HasForeignKey(permission => permission.ActionId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<RolePermission>(entity =>
@@ -188,6 +203,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<AuditOutcome>(entity =>
+        {
+            entity.ToTable("AuditOutcomes");
+            entity.HasKey(outcome => outcome.Id);
+            entity.Property(outcome => outcome.Name).IsRequired();
+            entity.HasIndex(outcome => outcome.Name).IsUnique();
+        });
+
         builder.Entity<AuditLog>(entity =>
         {
             entity.ToTable("AuditLogs");
@@ -195,6 +218,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             entity.Property(auditLog => auditLog.Action).IsRequired();
             entity.Property(auditLog => auditLog.EntityType).IsRequired();
             entity.HasIndex(auditLog => auditLog.CreatedAtUtc);
+
+            entity.HasOne(auditLog => auditLog.Outcome)
+                .WithMany()
+                .HasForeignKey(auditLog => auditLog.OutcomeId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())

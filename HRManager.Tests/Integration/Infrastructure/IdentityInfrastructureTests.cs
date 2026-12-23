@@ -74,9 +74,75 @@ public sealed class IdentityInfrastructureTests
         using (var scope = serviceProvider.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var migrator = context.GetService<IMigrator>();
+            var initialMigration = context.Database.GetMigrations()
+                .Single(migration => migration.EndsWith("_InitialCreate", StringComparison.Ordinal));
+            var legacyPermissionId = Guid.NewGuid();
+            var legacyAuditId = Guid.NewGuid();
+            var legacyCreatedAtUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+
+            await migrator.MigrateAsync(initialMigration, cancellationToken);
+            if (provider == "SqlServer")
+            {
+                await context.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO [Permissions] ([Id], [Key], [Resource], [Action], [Description], [IsDeleted], [CreatedAtUtc])
+                    VALUES ({legacyPermissionId}, {"legacy.write"}, {"legacy"}, {1}, {"Legacy permission"}, {false}, {legacyCreatedAtUtc});
+
+                    INSERT INTO [AuditLogs] ([Id], [Action], [EntityType], [Outcome], [IsDeleted], [CreatedAtUtc])
+                    VALUES ({legacyAuditId}, {"legacy.action"}, {"Legacy"}, {2}, {false}, {legacyCreatedAtUtc});
+                    """,
+                    cancellationToken);
+            }
+            else
+            {
+                await context.Database.ExecuteSqlAsync(
+                    $"""
+                    INSERT INTO "Permissions" ("Id", "Key", "Resource", "Action", "Description", "IsDeleted", "CreatedAtUtc")
+                    VALUES ({legacyPermissionId}, {"legacy.write"}, {"legacy"}, {1}, {"Legacy permission"}, {false}, {legacyCreatedAtUtc});
+
+                    INSERT INTO "AuditLogs" ("Id", "Action", "EntityType", "Outcome", "IsDeleted", "CreatedAtUtc")
+                    VALUES ({legacyAuditId}, {"legacy.action"}, {"Legacy"}, {2}, {false}, {legacyCreatedAtUtc});
+                    """,
+                    cancellationToken);
+            }
+
             await context.Database.MigrateAsync(cancellationToken);
-            await context.GetService<IMigrator>().MigrateAsync("0", cancellationToken);
+            var migratedPermission = await context.Permissions
+                .Include(permission => permission.Action)
+                .SingleAsync(permission => permission.Id == legacyPermissionId, cancellationToken);
+            Assert.Equal(PermissionCatalog.WriteAction, migratedPermission.Action.Name);
+            var migratedAudit = await context.AuditLogs
+                .Include(auditLog => auditLog.Outcome)
+                .SingleAsync(auditLog => auditLog.Id == legacyAuditId, cancellationToken);
+            Assert.Equal(AuditOutcomeCatalog.Failure, migratedAudit.Outcome.Name);
+
+            context.ChangeTracker.Clear();
+            await migrator.MigrateAsync(initialMigration, cancellationToken);
+            context.ChangeTracker.Clear();
             await context.Database.MigrateAsync(cancellationToken);
+
+            var preservedPermission = await context.Permissions
+                .Include(permission => permission.Action)
+                .SingleAsync(permission => permission.Id == legacyPermissionId, cancellationToken);
+            Assert.Equal(PermissionCatalog.WriteAction, preservedPermission.Action.Name);
+            var preservedAudit = await context.AuditLogs
+                .Include(auditLog => auditLog.Outcome)
+                .SingleAsync(auditLog => auditLog.Id == legacyAuditId, cancellationToken);
+            Assert.Equal(AuditOutcomeCatalog.Failure, preservedAudit.Outcome.Name);
+
+            Assert.Equal(
+                PermissionCatalog.All.Select(permission => permission.Action).Distinct(StringComparer.Ordinal).Count(),
+                await context.PermissionActions.CountAsync(cancellationToken));
+            Assert.Equal(
+                AuditOutcomeCatalog.All.Count,
+                await context.AuditOutcomes.CountAsync(cancellationToken));
+
+            // Seeding must also restore lookup rows when they are missing.
+            await context.Permissions.ExecuteDeleteAsync(cancellationToken);
+            await context.AuditLogs.ExecuteDeleteAsync(cancellationToken);
+            await context.PermissionActions.ExecuteDeleteAsync(cancellationToken);
+            await context.AuditOutcomes.ExecuteDeleteAsync(cancellationToken);
         }
 
         var seedOptions = new SeedOptions("admin@example.com", "Admin123!", "Administrator");
@@ -90,8 +156,24 @@ public sealed class IdentityInfrastructureTests
 
             Assert.Equal(PermissionCatalog.All.Count, await context.Permissions.CountAsync(cancellationToken));
             Assert.Equal(
+                PermissionCatalog.All.Select(permission => permission.Action).Distinct(StringComparer.Ordinal).Count(),
+                await context.PermissionActions.CountAsync(cancellationToken));
+            Assert.Equal(
+                AuditOutcomeCatalog.All.Count,
+                await context.AuditOutcomes.CountAsync(cancellationToken));
+            Assert.Equal(
                 PermissionCatalog.Roles.Count,
                 await context.RolePermissions.Select(rolePermission => rolePermission.RoleId).Distinct().CountAsync(cancellationToken));
+
+            var seededPermissions = await context.Permissions
+                .Include(permission => permission.Action)
+                .ToListAsync(cancellationToken);
+            foreach (var definition in PermissionCatalog.All)
+            {
+                var seeded = Assert.Single(seededPermissions, permission => permission.Key == definition.Key);
+                Assert.Equal(definition.Action, seeded.Action.Name);
+                Assert.Equal(seeded.Action.Id, seeded.ActionId);
+            }
 
             var admin = await userManager.FindByEmailAsync("admin@example.com");
             Assert.NotNull(admin);
@@ -120,15 +202,19 @@ public sealed class IdentityInfrastructureTests
                     "positions.create",
                     "Position",
                     "target",
-                    AuditOutcome.Success,
+                    AuditOutcomeCatalog.Success,
                     "Created",
                     admin.Id,
                     admin.UserName,
                     occurredAtUtc),
                 cancellationToken);
-            var auditLog = await context.AuditLogs.SingleAsync(log => log.Action == "positions.create", cancellationToken);
+            var auditLog = await context.AuditLogs
+                .Include(log => log.Outcome)
+                .SingleAsync(log => log.Action == "positions.create", cancellationToken);
             Assert.Equal("Position", auditLog.EntityType);
             Assert.Equal("target", auditLog.Target);
+            Assert.Equal(AuditOutcomeCatalog.Success, auditLog.Outcome.Name);
+            Assert.Equal(auditLog.Outcome.Id, auditLog.OutcomeId);
             Assert.Equal(occurredAtUtc, auditLog.CreatedAtUtc);
             Assert.Equal(admin.Id, auditLog.CreatedById);
 

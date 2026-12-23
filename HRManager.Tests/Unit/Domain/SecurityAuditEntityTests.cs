@@ -8,17 +8,39 @@ public class SecurityAuditEntityTests
     private static readonly DateTime UtcNow = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
 
     [Fact]
+    public void LookupEntitiesNormalizeAndValidateNames()
+    {
+        var action = new PermissionAction(" Write ");
+        Assert.Equal("Write", action.Name);
+        action.ChangeName(" Read ");
+        Assert.Equal("Read", action.Name);
+        Assert.Throws<ArgumentException>(() => new PermissionAction(" "));
+        Assert.Throws<ArgumentException>(() => action.ChangeName(" "));
+
+        var outcome = new AuditOutcome(" Success ");
+        Assert.Equal("Success", outcome.Name);
+        outcome.ChangeName(" Denied ");
+        Assert.Equal("Denied", outcome.Name);
+        Assert.Throws<ArgumentException>(() => new AuditOutcome(" "));
+        Assert.Throws<ArgumentException>(() => outcome.ChangeName(" "));
+    }
+
+    [Fact]
     public void PermissionBuildsNormalizedKeyAndValidates()
     {
-        var permission = new Permission(" Positions ", PermissionAction.Write, " Create and edit ");
+        var action = new PermissionAction("Write");
+        var permission = new Permission(" Positions ", action, " Create and edit ");
 
         Assert.Equal("positions.write", permission.Key);
         Assert.Equal("positions", permission.Resource);
-        Assert.Equal(PermissionAction.Write, permission.Action);
+        Assert.Same(action, permission.Action);
+        Assert.Equal(action.Id, permission.ActionId);
         Assert.Equal("Create and edit", permission.Description);
 
-        Assert.Throws<ArgumentException>(() => new Permission(" ", PermissionAction.Read, "description"));
-        Assert.Throws<ArgumentException>(() => new Permission("positions", PermissionAction.Read, " "));
+        var read = new PermissionAction("Read");
+        Assert.Throws<ArgumentException>(() => new Permission(" ", read, "description"));
+        Assert.Throws<ArgumentException>(() => new Permission("positions", read, " "));
+        Assert.Throws<ArgumentNullException>(() => new Permission("positions", null!, "description"));
     }
 
     [Fact]
@@ -38,11 +60,12 @@ public class SecurityAuditEntityTests
     public void AuditLogNormalizesFieldsAndValidates()
     {
         var userId = Guid.NewGuid();
+        var success = new AuditOutcome("Success");
         var auditLog = new AuditLog(
             " positions.create ",
             " Position ",
             " 123 ",
-            AuditOutcome.Success,
+            success,
             " details ",
             " user@example.com ",
             UtcNow,
@@ -51,20 +74,24 @@ public class SecurityAuditEntityTests
         Assert.Equal("positions.create", auditLog.Action);
         Assert.Equal("Position", auditLog.EntityType);
         Assert.Equal("123", auditLog.Target);
-        Assert.Equal(AuditOutcome.Success, auditLog.Outcome);
+        Assert.Same(success, auditLog.Outcome);
+        Assert.Equal(success.Id, auditLog.OutcomeId);
         Assert.Equal("details", auditLog.Details);
         Assert.Equal("user@example.com", auditLog.UserName);
         Assert.Equal(UtcNow, auditLog.CreatedAtUtc);
         Assert.Equal(userId, auditLog.CreatedById);
 
-        var minimal = new AuditLog("action", "Entity", null, AuditOutcome.Denied, null, null, UtcNow, null);
+        var denied = new AuditOutcome("Denied");
+        var minimal = new AuditLog("action", "Entity", null, denied, null, null, UtcNow, null);
         Assert.Null(minimal.Target);
         Assert.Null(minimal.Details);
         Assert.Null(minimal.UserName);
         Assert.Null(minimal.CreatedById);
 
-        Assert.Throws<ArgumentException>(() => new AuditLog(" ", "Entity", null, AuditOutcome.Success, null, null, UtcNow, null));
-        Assert.Throws<ArgumentException>(() => new AuditLog("action", " ", null, AuditOutcome.Success, null, null, UtcNow, null));
-        Assert.Throws<ArgumentException>(() => new AuditLog("action", "Entity", null, AuditOutcome.Success, null, null, UtcNow.AddDays(1).ToLocalTime(), null));
+        var failure = new AuditOutcome("Failure");
+        Assert.Throws<ArgumentException>(() => new AuditLog(" ", "Entity", null, failure, null, null, UtcNow, null));
+        Assert.Throws<ArgumentException>(() => new AuditLog("action", " ", null, failure, null, null, UtcNow, null));
+        Assert.Throws<ArgumentNullException>(() => new AuditLog("action", "Entity", null, null!, null, null, UtcNow, null));
+        Assert.Throws<ArgumentException>(() => new AuditLog("action", "Entity", null, failure, null, null, UtcNow.AddDays(1).ToLocalTime(), null));
     }
 }

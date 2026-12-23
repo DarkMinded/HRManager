@@ -21,9 +21,11 @@ public class EntityContractTests
         new("Document", () => new Document("/documents/1.pdf", Guid.NewGuid(), UtcNow)),
         new("HREvent", () => new HREvent(Guid.NewGuid(), Guid.NewGuid(), UtcNow, UtcNow.AddHours(1), 0m)),
         new("HREventType", () => new HREventType("Vacation", "Annual leave", "#00FF00")),
-        new("Permission", () => new Permission("positions", PermissionAction.Read, "View positions")),
+        new("PermissionAction", () => new PermissionAction("Read")),
+        new("Permission", () => new Permission("positions", new PermissionAction("Read"), "View positions")),
         new("RolePermission", () => new RolePermission(Guid.NewGuid(), Guid.NewGuid())),
-        new("AuditLog", () => new AuditLog("positions.create", "Position", null, AuditOutcome.Success, null, null, UtcNow, null))
+        new("AuditOutcome", () => new AuditOutcome("Success")),
+        new("AuditLog", () => new AuditLog("positions.create", "Position", null, new AuditOutcome("Success"), null, null, UtcNow, null))
     ];
 
     public static TheoryData<EntityFactory> EntityFactories => new(Factories);

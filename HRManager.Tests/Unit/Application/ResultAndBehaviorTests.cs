@@ -58,6 +58,8 @@ public class ResultAndBehaviorTests
     {
         Assert.Equal(PermissionCatalog.All.Count, PermissionCatalog.All.Select(permission => permission.Key).Distinct().Count());
         Assert.Contains(PermissionCatalog.All, permission => permission.Key == PermissionCatalog.PositionsRead);
+        Assert.All(PermissionCatalog.All, permission => Assert.False(string.IsNullOrWhiteSpace(permission.Action)));
+        Assert.Contains(PermissionCatalog.All, permission => permission.Action == PermissionCatalog.WriteAction);
         Assert.Equal(PermissionCatalog.All.Count, PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.AdminRole).Count);
         Assert.Contains(PermissionCatalog.PositionsExecute, PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.HrRole));
         Assert.Contains(PermissionCatalog.EmployeesRead, PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.LegalRole));
@@ -65,6 +67,7 @@ public class ResultAndBehaviorTests
         Assert.Contains(PermissionCatalog.PositionsRead, PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.EmployeeRole));
         Assert.Contains(PermissionCatalog.PositionsRead, PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.ProspectRole));
         Assert.Empty(PermissionCatalog.DefaultPermissionsFor("Unknown"));
+        Assert.Equal([AuditOutcomeCatalog.Success, AuditOutcomeCatalog.Denied, AuditOutcomeCatalog.Failure], AuditOutcomeCatalog.All);
     }
 
     [Fact]
@@ -76,13 +79,13 @@ public class ResultAndBehaviorTests
         var failure = await host.Mediator.Send(new FailingAuditedRequest(), TestContext.Current.CancellationToken);
         Assert.False(failure.IsSuccess);
         var failureAudit = Assert.Single(host.Audit.Entries);
-        Assert.Equal("Failure", failureAudit.Outcome.ToString());
+        Assert.Equal(AuditOutcomeCatalog.Failure, failureAudit.Outcome);
         Assert.Equal("Expected failure.", failureAudit.Details);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => host.Mediator.Send(new ThrowingAuditedRequest(), TestContext.Current.CancellationToken));
         var exceptionAudit = host.Audit.Entries[1];
-        Assert.Equal("Failure", exceptionAudit.Outcome.ToString());
+        Assert.Equal(AuditOutcomeCatalog.Failure, exceptionAudit.Outcome);
         Assert.Contains(nameof(InvalidOperationException), exceptionAudit.Details, StringComparison.Ordinal);
     }
 
