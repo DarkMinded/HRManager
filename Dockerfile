@@ -5,7 +5,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore only what the API needs (shared build settings first)
-COPY global.json Directory.Build.props .editorconfig ./
+COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY HRManager.Domain/HRManager.Domain.csproj HRManager.Domain/
 COPY HRManager.Application/HRManager.Application.csproj HRManager.Application/
 COPY HRManager.Infrastructure/HRManager.Infrastructure.csproj HRManager.Infrastructure/
