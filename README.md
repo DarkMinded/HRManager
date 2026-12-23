@@ -9,9 +9,9 @@ Browser-based HR portal and REST API built with .NET 10, Blazor Web App (Interac
 | `HRManager.Domain` | Entities, domain invariants, soft-delete/audit fields, repository interfaces. No infrastructure concerns. |
 | `HRManager.Application` | MediatR requests/handlers, validation, authorization, auditing behaviors, Result/error types, permission catalog. |
 | `HRManager.Infrastructure` | Shared `AppDbContext`, Identity stores, repositories, permission service, audit writer, seeding, provider selection. |
-| `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`). |
-| `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`). |
-| `HRManager.WebUI` | Blazor Web App Interactive Server portal (cookie login/logout, permission policies, Positions and Timesheet pages). |
+| `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`, `AddAuthAccounts`). |
+| `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`, `AddAuthAccounts`). |
+| `HRManager.WebUI` | Blazor Web App Interactive Server portal (local and external sign-in/registration, privacy and account data pages, Positions and Timesheet pages). |
 | `HRManager.API` | Minimal API REST host for external clients and future MAUI clients. |
 | `HRManager.UI` | Existing .NET MAUI client (future portal companion). |
 | `HRManager.Tests` | xUnit v3 unit tests, Reqnroll acceptance tests, bUnit component tests, Testcontainers integration tests. |
@@ -46,7 +46,15 @@ Run the REST API locally:
 dotnet run --project HRManager.API
 ```
 
-Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__AdminPassword` to apply provider migrations and seed lookup rows, roles, permissions, and an initial admin account. Seeding is idempotent, and lookup rows are seeded as persisted entities rather than enums.
+Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__AdminPassword` to apply provider migrations and seed lookup rows, roles, permissions, and an initial admin account. Seeding is idempotent, and lookup rows are seeded as persisted entities rather than enums, including identity providers (`Google`, `OpenIdConnect`) and consent types (`PrivacyNotice`).
+
+## Authentication and privacy (GDPR/RGPD)
+
+- Local registration and login are handled in-process through MediatR (`RegisterAccountCommand`, `LoginCommand`) and ASP.NET Core Identity cookies. New registrations receive the `Prospect` role and must explicitly accept the versioned privacy notice (`PrivacyNoticeCatalog.CurrentVersion`).
+- External sign-in is available for Google (`Authentication:Google:ClientId`, `Authentication:Google:ClientSecret`) and generic OpenID Connect (`Authentication:OpenIdConnect:Authority`, `ClientId`, `ClientSecret`). Configure these via environment variables such as `Authentication__Google__ClientId`; unconfigured providers redirect back with an explicit error. External identities link by provider and subject, or by verified email when an account already exists. External registration always creates a pending mandatory password setup; users cannot sign in until they set a password through the one-time token link.
+- Consent records, external identity links, and pending password setups are persisted entities (`UserConsents`, `ExternalIdentities`, `PendingPasswordSetups`) with lookup tables (`ConsentTypes`, `IdentityProviders`). The privacy notice is rendered at `/privacy`.
+- Signed-in users with `accounts.read` can export their personal data as JSON from `/account/privacy`; `accounts.execute` allows self-service erasure. Both actions are permission-checked and audited, and default role permissions include account self-management for all roles including `Prospect`.
+- Registration and external sign-in do not rely on external identity alone; the password setup step is mandatory before access is granted.
 
 ## Build notes
 

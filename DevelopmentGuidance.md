@@ -17,5 +17,21 @@
 - Roles seeded by default: `Admin`, `HR`, `Legal`, `Manager`, `Employee`, `Prospect`.
   Default role permissions are defined in `HRManager.Application/Security/PermissionCatalog.cs`.
 - Basic audit logging records mutations, authorization denials, failures, and security-relevant events through `IAuditWriter`.
+- Authentication and privacy entities are persisted, not configuration-only: `IdentityProvider`, `ConsentType`,
+  `ExternalIdentity`, `UserConsent`, and `PendingPasswordSetup` are mapped in `AppDbContext` and seeded by
+  `IdentitySeeder` (`Google`, `OpenIdConnect`, `PrivacyNotice`). Use lookup entities for provider/consent names,
+  never enums.
+- Registration requires explicit consent to the current versioned privacy notice (`PrivacyNoticeCatalog`), and
+  every authentication/account action that mutates state or accesses personal data goes through a MediatR command
+  or query in `HRManager.Application` with validation, permissions, and audit metadata.
+- External identities are linked by provider and subject, or by verified email for existing accounts; linking must
+  respect consent requirements. External authentication never replaces password authentication: externally registered
+  users receive a pending password setup and must complete it before signing in. External provider configuration
+  lives under `Authentication:Google` and `Authentication:OpenIdConnect` and is disabled when credentials are absent.
+- GDPR/RGPD self-service export and erasure are exposed through `ExportMyDataQuery` (`accounts.read`) and
+  `DeleteMyAccountCommand` (`accounts.execute`), audited like other operations. Every role, including `Prospect`,
+  receives the `accounts.read`, `accounts.write`, and `accounts.execute` self-management permissions by default.
+  Keep personal data minimised: store only the external provider name and subject identifier, not external tokens
+  or profile payloads.
 - PostgreSQL is the default deployment provider; SQL Server is supported through `Database:Provider=SqlServer`.
 - Repository methods accept and forward `CancellationToken`. Read-only queries use `AsNoTracking()` (list queries return `IReadOnlyList<T>`); tracked lookups are reserved for commands that mutate an entity.
