@@ -1,3 +1,4 @@
+using HRManager.Application.Auth;
 using HRManager.Application.Common;
 using HRManager.Application.Security;
 using HRManager.Domain.Entities;
@@ -71,6 +72,20 @@ public static class IdentitySeeder
             TimesheetStatusCatalog.All,
             name => new TimesheetStatus(name),
             status => status.Name,
+            cancellationToken);
+
+        await EnsureLookupsAsync(
+            context.IdentityProviders,
+            IdentityProviderCatalog.All,
+            name => new IdentityProvider(name),
+            provider => provider.Name,
+            cancellationToken);
+
+        await EnsureLookupsAsync(
+            context.ConsentTypes,
+            ConsentTypeCatalog.All,
+            name => new ConsentType(name),
+            consentType => consentType.Name,
             cancellationToken);
 
         await context.SaveChangesAsync(cancellationToken);

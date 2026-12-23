@@ -1,3 +1,4 @@
+using HRManager.Application.Auth;
 using HRManager.Application.Common;
 using HRManager.Application.Security;
 using HRManager.Domain.Entities;
@@ -161,6 +162,12 @@ public sealed class IdentityInfrastructureTests
             Assert.Equal(
                 AuditOutcomeCatalog.All.Count,
                 await context.AuditOutcomes.CountAsync(cancellationToken));
+            Assert.Equal(
+                IdentityProviderCatalog.All.Count,
+                await context.IdentityProviders.CountAsync(cancellationToken));
+            Assert.Equal(
+                ConsentTypeCatalog.All.Count,
+                await context.ConsentTypes.CountAsync(cancellationToken));
             Assert.Equal(
                 PermissionCatalog.Roles.Count,
                 await context.RolePermissions.Select(rolePermission => rolePermission.RoleId).Distinct().CountAsync(cancellationToken));
@@ -402,6 +409,126 @@ public sealed class IdentityInfrastructureTests
                 cancellationToken);
             Assert.NotNull(afterDelete);
             Assert.Empty(afterDelete.Entries);
+
+            var accountStore = scope.ServiceProvider.GetRequiredService<IAccountStore>();
+            var authLookups = scope.ServiceProvider.GetRequiredService<IAuthLookupRepository>();
+            var googleProvider = await authLookups.GetIdentityProviderAsync(
+                IdentityProviderCatalog.Google,
+                cancellationToken);
+            Assert.NotNull(googleProvider);
+            var privacyConsent = await authLookups.GetConsentTypeAsync(
+                ConsentTypeCatalog.PrivacyNotice,
+                cancellationToken);
+            Assert.NotNull(privacyConsent);
+            Assert.Null(await authLookups.GetIdentityProviderAsync("Unknown", cancellationToken));
+            Assert.Null(await authLookups.GetConsentTypeAsync("Unknown", cancellationToken));
+
+            var adminExport = await accountStore.ExportAsync(admin.Id, cancellationToken);
+            Assert.NotNull(adminExport);
+            Assert.Equal("admin@example.com", adminExport.Email);
+            Assert.Contains(PermissionCatalog.AdminRole, adminExport.Roles);
+            Assert.Single(adminExport.Timesheets);
+
+            var registration = await accountStore.CreateAccountAsync(
+                "registered@example.com",
+                "Registered User",
+                "Registered123!",
+                emailConfirmed: false,
+                cancellationToken);
+            Assert.True(registration.IsSuccess);
+            var registeredId = registration.Value;
+            Assert.True(await accountStore.EmailExistsAsync("registered@example.com", cancellationToken));
+            var registered = await accountStore.FindByEmailOrUserNameAsync(
+                "registered@example.com",
+                cancellationToken);
+            Assert.NotNull(registered);
+            Assert.Equal("Registered User", registered.DisplayName);
+            Assert.False(registered.EmailConfirmed);
+            Assert.NotNull(await accountStore.FindByIdAsync(registeredId, cancellationToken));
+            Assert.True(await accountStore.VerifyPasswordAsync(registeredId, "Registered123!", cancellationToken));
+            Assert.False(await accountStore.VerifyPasswordAsync(registeredId, "wrong", cancellationToken));
+
+            await accountStore.AssignRoleAsync(registeredId, PermissionCatalog.ProspectRole, cancellationToken);
+            Assert.False(await accountStore.HasConsentAsync(
+                registeredId,
+                privacyConsent,
+                PrivacyNoticeCatalog.CurrentVersion,
+                cancellationToken));
+            await accountStore.RecordConsentAsync(
+                registeredId,
+                privacyConsent,
+                PrivacyNoticeCatalog.CurrentVersion,
+                cancellationToken);
+            Assert.True(await accountStore.HasConsentAsync(
+                registeredId,
+                privacyConsent,
+                PrivacyNoticeCatalog.CurrentVersion,
+                cancellationToken));
+            Assert.False(await accountStore.HasPendingPasswordSetupAsync(registeredId, cancellationToken));
+            await accountStore.AddPendingPasswordSetupAsync(registeredId, cancellationToken);
+            Assert.True(await accountStore.HasPendingPasswordSetupAsync(registeredId, cancellationToken));
+            await accountStore.LinkExternalIdentityAsync(
+                registeredId,
+                googleProvider,
+                "external-subject",
+                cancellationToken);
+            Assert.Equal(
+                registeredId,
+                await accountStore.FindUserByExternalIdentityAsync(
+                    googleProvider.Id,
+                    "external-subject",
+                    cancellationToken));
+
+            var export = await accountStore.ExportAsync(registeredId, cancellationToken);
+            Assert.NotNull(export);
+            Assert.Equal(PermissionCatalog.ProspectRole, Assert.Single(export.Roles));
+            Assert.Equal(PrivacyNoticeCatalog.CurrentVersion, Assert.Single(export.Consents).Version);
+            Assert.Equal(IdentityProviderCatalog.Google, Assert.Single(export.ExternalIdentities).Provider);
+            Assert.Empty(export.Timesheets);
+
+            var setupToken = await accountStore.GeneratePasswordSetupTokenAsync(registeredId, cancellationToken);
+            var badReset = await accountStore.ResetPasswordAsync(
+                registeredId,
+                "invalid-token",
+                "Changed123!",
+                cancellationToken);
+            Assert.False(badReset.IsSuccess);
+            var reset = await accountStore.ResetPasswordAsync(
+                registeredId,
+                setupToken,
+                "Changed123!",
+                cancellationToken);
+            Assert.True(reset.IsSuccess);
+            Assert.True(await accountStore.VerifyPasswordAsync(registeredId, "Changed123!", cancellationToken));
+            await accountStore.ClearPendingPasswordSetupAsync(registeredId, cancellationToken);
+            Assert.False(await accountStore.HasPendingPasswordSetupAsync(registeredId, cancellationToken));
+
+            var duplicate = await accountStore.CreateAccountAsync(
+                "registered@example.com",
+                null,
+                "Duplicate123!",
+                emailConfirmed: true,
+                cancellationToken);
+            Assert.False(duplicate.IsSuccess);
+
+            var passwordless = await accountStore.CreateAccountAsync(
+                "external@example.com",
+                null,
+                password: null,
+                emailConfirmed: true,
+                cancellationToken);
+            Assert.True(passwordless.IsSuccess);
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => accountStore.AssignRoleAsync(passwordless.Value, "MissingRole", cancellationToken));
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => accountStore.GeneratePasswordSetupTokenAsync(Guid.NewGuid(), cancellationToken));
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => accountStore.ResetPasswordAsync(Guid.NewGuid(), "token", "Password1!", cancellationToken));
+
+            Assert.True(await accountStore.DeleteAsync(registeredId, cancellationToken));
+            Assert.False(await accountStore.DeleteAsync(registeredId, cancellationToken));
+            Assert.Null(await accountStore.FindByIdAsync(registeredId, cancellationToken));
+            Assert.Null(await accountStore.ExportAsync(registeredId, cancellationToken));
         }
     }
 }

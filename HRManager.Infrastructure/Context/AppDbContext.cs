@@ -31,6 +31,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<TimesheetStatus> TimesheetStatuses { get; set; } = null!;
     public DbSet<Timesheet> Timesheets { get; set; } = null!;
     public DbSet<TimesheetEntry> TimesheetEntries { get; set; } = null!;
+    public DbSet<IdentityProvider> IdentityProviders { get; set; } = null!;
+    public DbSet<ConsentType> ConsentTypes { get; set; } = null!;
+    public DbSet<ExternalIdentity> ExternalIdentities { get; set; } = null!;
+    public DbSet<UserConsent> UserConsents { get; set; } = null!;
+    public DbSet<PendingPasswordSetup> PendingPasswordSetups { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -264,6 +269,70 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             entity.HasKey(entry => entry.Id);
             entity.Property(entry => entry.Description).IsRequired();
             entity.Property(entry => entry.Hours).HasPrecision(5, 2);
+        });
+
+        builder.Entity<IdentityProvider>(entity =>
+        {
+            entity.ToTable("IdentityProviders");
+            entity.HasKey(provider => provider.Id);
+            entity.Property(provider => provider.Name).IsRequired();
+            entity.HasIndex(provider => provider.Name).IsUnique();
+        });
+
+        builder.Entity<ConsentType>(entity =>
+        {
+            entity.ToTable("ConsentTypes");
+            entity.HasKey(consentType => consentType.Id);
+            entity.Property(consentType => consentType.Name).IsRequired();
+            entity.HasIndex(consentType => consentType.Name).IsUnique();
+        });
+
+        builder.Entity<ExternalIdentity>(entity =>
+        {
+            entity.ToTable("ExternalIdentities");
+            entity.HasKey(identity => identity.Id);
+            entity.Property(identity => identity.Subject).IsRequired();
+            entity.HasIndex(identity => new { identity.ProviderId, identity.Subject }).IsUnique();
+
+            entity.HasOne(identity => identity.Provider)
+                .WithMany()
+                .HasForeignKey(identity => identity.ProviderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(identity => identity.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<UserConsent>(entity =>
+        {
+            entity.ToTable("UserConsents");
+            entity.HasKey(consent => consent.Id);
+            entity.Property(consent => consent.PrivacyNoticeVersion).IsRequired();
+            entity.HasIndex(consent => new { consent.UserId, consent.ConsentTypeId });
+
+            entity.HasOne(consent => consent.ConsentType)
+                .WithMany()
+                .HasForeignKey(consent => consent.ConsentTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(consent => consent.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PendingPasswordSetup>(entity =>
+        {
+            entity.ToTable("PendingPasswordSetups");
+            entity.HasKey(setup => setup.Id);
+            entity.HasIndex(setup => setup.UserId).IsUnique();
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(setup => setup.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())

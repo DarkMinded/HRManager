@@ -1,3 +1,4 @@
+using HRManager.Application.Auth;
 using HRManager.Application.Common;
 using HRManager.Application.Security;
 using HRManager.Domain.Interfaces;
@@ -67,6 +68,8 @@ public static class DependencyInjection
         services.AddScoped<IPositionRepository, PositionRepository>();
         services.AddScoped<ITimesheetRepository, TimesheetRepository>();
         services.AddScoped<ITimesheetStatusRepository, TimesheetStatusRepository>();
+        services.AddScoped<IAuthLookupRepository, AuthLookupRepository>();
+        services.AddScoped<IAccountStore, AccountStore>();
 
         return services;
     }
