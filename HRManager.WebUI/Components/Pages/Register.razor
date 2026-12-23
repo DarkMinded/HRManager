@@ -1,0 +1,122 @@
+@page "/register"
+@attribute [AllowAnonymous]
+@using HRManager.Application.Auth
+@inject IMediator Mediator
+@inject IPortalAuthentication Authentication
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create account</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h1>Create account</h1>
+        @if (!string.IsNullOrWhiteSpace(DisplayError))
+        {
+            <div class="alert alert-danger">@DisplayError</div>
+        }
+        <EditForm Model="Input!" method="post" OnSubmit="RegisterAsync" FormName="register">
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <InputText id="email" class="form-control" @bind-Value="Input!.Email" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="display-name">Display name (optional)</label>
+                <InputText id="display-name" class="form-control" @bind-Value="Input!.DisplayName" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+                <InputText id="password" type="password" class="form-control" @bind-Value="Input!.Password" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="confirm-password">Confirm password</label>
+                <InputText id="confirm-password" type="password" class="form-control" @bind-Value="Input!.ConfirmPassword" />
+            </div>
+            <div class="form-check mb-3">
+                <InputCheckbox id="privacy-consent" class="form-check-input" @bind-Value="Input!.PrivacyNoticeAccepted" />
+                <label class="form-check-label" for="privacy-consent">
+                    I have read and accept the <a href="/privacy">Privacy Notice</a>
+                    (version @PrivacyNoticeCatalog.CurrentVersion).
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Create account</button>
+        </EditForm>
+
+        <hr />
+        <h2 class="h5">Register with an external identity</h2>
+        <p class="form-text">
+            External identity registration still requires you to set a password before signing in.
+        </p>
+        <div class="d-flex gap-2 flex-wrap">
+            <form method="post" action="/auth/external/google">
+                <input type="checkbox" name="consent" value="true" required id="google-consent" />
+                <input type="hidden" name="consentVersion" value="@PrivacyNoticeCatalog.CurrentVersion" />
+                <label for="google-consent">Accept Privacy Notice</label>
+                <button type="submit" class="btn btn-outline-secondary">Register with Google</button>
+            </form>
+            <form method="post" action="/auth/external/openidconnect">
+                <input type="checkbox" name="consent" value="true" required id="openid-consent" />
+                <input type="hidden" name="consentVersion" value="@PrivacyNoticeCatalog.CurrentVersion" />
+                <label for="openid-consent">Accept Privacy Notice</label>
+                <button type="submit" class="btn btn-outline-secondary">Register with OpenID Connect</button>
+            </form>
+        </div>
+        <div class="mt-3">
+            <a href="/login">Already have an account? Sign in</a>
+        </div>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    public RegisterInput? Input { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? QueryError { get; set; }
+
+    public string? Error { get; set; }
+
+    private string? DisplayError =>
+        string.IsNullOrWhiteSpace(Error) ? QueryError : Error;
+
+    protected override void OnInitialized()
+    {
+        Input ??= new RegisterInput();
+    }
+
+    private async Task RegisterAsync(EditContext _)
+    {
+        Input ??= new RegisterInput();
+        Error = null;
+        var result = await Mediator.Send(new RegisterAccountCommand
+        {
+            Email = Input.Email,
+            DisplayName = Input.DisplayName,
+            Password = Input.Password,
+            ConfirmPassword = Input.ConfirmPassword,
+            PrivacyNoticeAccepted = Input.PrivacyNoticeAccepted,
+            PrivacyNoticeVersion = PrivacyNoticeCatalog.CurrentVersion
+        });
+        if (!result.IsSuccess)
+        {
+            Error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        if (!await Authentication.SignInByUserIdAsync(result.Value))
+        {
+            NavigationManager.NavigateTo("/login", forceLoad: true);
+            return;
+        }
+
+        NavigationManager.NavigateTo("/positions", forceLoad: true);
+    }
+
+    public sealed class RegisterInput
+    {
+        public string Email { get; set; } = string.Empty;
+        public string? DisplayName { get; set; }
+        public string Password { get; set; } = string.Empty;
+        public string ConfirmPassword { get; set; } = string.Empty;
+        public bool PrivacyNoticeAccepted { get; set; }
+    }
+}

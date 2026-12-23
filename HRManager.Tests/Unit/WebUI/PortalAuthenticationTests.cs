@@ -1,4 +1,5 @@
 using HRManager.Infrastructure.Identity;
+using HRManager.Tests.Support;
 using HRManager.WebUI.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
@@ -13,29 +14,56 @@ namespace HRManager.Tests.Unit.WebUI;
 public class PortalAuthenticationTests
 {
     [Fact]
-    public async Task SignInFindsUserByEmailOrNameAndReturnsSignInResult()
+    public async Task SignInUsesLoginCommandAndSignsInResolvedUser()
     {
-        var user = new ApplicationUser { Email = "jane@example.com", UserName = "jane@example.com" };
+        using var host = new TestApplicationHost();
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = "jane@example.com",
+            UserName = "jane@example.com"
+        };
+        host.Accounts.AddAccount("jane@example.com", "Password1!", userId: user.Id);
         var userManager = new FakeUserManager(user);
         var signInManager = new FakeSignInManager(userManager);
-        var authentication = new PortalAuthentication(userManager, signInManager);
+        var authentication = new PortalAuthentication(host.Mediator, userManager, signInManager);
 
-        Assert.True(await authentication.SignInAsync("jane@example.com", "Password1!"));
-        Assert.Same(user, signInManager.LastUser);
+        var success = await authentication.SignInAsync("jane@example.com", "Password1!");
+        Assert.True(success.IsSuccess);
+        Assert.Same(user, signInManager.SignedInUser);
+        Assert.Equal("auth.login", Assert.Single(host.Audit.Entries).Action);
 
-        userManager.UsersByEmail.Clear();
-        userManager.UsersByName["jane"] = user;
-        Assert.True(await authentication.SignInAsync("jane", "Password1!"));
-        Assert.Equal("jane", userManager.LastNameLookup);
+        var wrongPassword = await authentication.SignInAsync("jane@example.com", "wrong");
+        Assert.False(wrongPassword.IsSuccess);
+        Assert.Equal("Invalid email or password.", Assert.Single(wrongPassword.Errors).Message);
 
-        userManager.UsersByName.Clear();
-        Assert.False(await authentication.SignInAsync("missing@example.com", "Password1!"));
-        Assert.Equal(2, signInManager.SignInCalls);
+        var missing = await authentication.SignInAsync("missing@example.com", "Password1!");
+        Assert.False(missing.IsSuccess);
 
-        userManager.UsersByEmail["jane@example.com"] = user;
-        signInManager.Result = SignInResult.Failed;
-        Assert.False(await authentication.SignInAsync("jane@example.com", "wrong"));
-        Assert.Equal(3, signInManager.SignInCalls);
+        host.Accounts.AddAccount("pending@example.com", null, userId: Guid.NewGuid());
+        var pendingId = host.Accounts.Accounts.Single(account => account.Email == "pending@example.com").UserId;
+        host.Accounts.PendingSetups.Add(pendingId);
+        var pending = await authentication.SignInAsync("pending@example.com", "Password1!");
+        Assert.False(pending.IsSuccess);
+        Assert.Equal("Password setup is required before signing in.", Assert.Single(pending.Errors).Message);
+
+        var signInById = await authentication.SignInByUserIdAsync(user.Id);
+        Assert.True(signInById);
+        Assert.False(await authentication.SignInByUserIdAsync(Guid.NewGuid()));
+
+        var missingUserHost = new TestApplicationHost();
+        var missingUserManager = new FakeUserManager(user);
+        var missingUserSignIn = new FakeSignInManager(missingUserManager);
+        var missingUserAuthentication = new PortalAuthentication(
+            missingUserHost.Mediator,
+            missingUserManager,
+            missingUserSignIn);
+        var account = missingUserHost.Accounts.AddAccount("ghost@example.com", "Password1!");
+        missingUserHost.Accounts.Accounts.Remove(account);
+        missingUserHost.Accounts.AddAccount("ghost@example.com", "Password1!");
+        var ghost = await missingUserAuthentication.SignInAsync("ghost@example.com", "Password1!");
+        Assert.False(ghost.IsSuccess);
+        Assert.Equal("Invalid email or password.", Assert.Single(ghost.Errors).Message);
 
         await authentication.SignOutAsync();
         Assert.True(signInManager.SignOutCalled);
@@ -43,6 +71,8 @@ public class PortalAuthenticationTests
 
     private sealed class FakeUserManager : UserManager<ApplicationUser>
     {
+        private readonly ApplicationUser _user;
+
         public FakeUserManager(ApplicationUser user)
             : base(
                 new FakeUserStore(),
@@ -55,8 +85,7 @@ public class PortalAuthenticationTests
                 new ServiceCollection().BuildServiceProvider(),
                 NullLogger<UserManager<ApplicationUser>>.Instance)
         {
-            if (user.Email is not null)
-                UsersByEmail[user.Email] = user;
+            _user = user;
         }
 
         public Dictionary<string, ApplicationUser> UsersByEmail { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -71,6 +100,9 @@ public class PortalAuthenticationTests
             LastNameLookup = userName;
             return Task.FromResult(UsersByName.GetValueOrDefault(userName));
         }
+
+        public override Task<ApplicationUser?> FindByIdAsync(string userId) =>
+            Task.FromResult(userId == _user.Id.ToString() ? _user : null);
     }
 
     private sealed class FakeSignInManager : SignInManager<ApplicationUser>
@@ -87,20 +119,16 @@ public class PortalAuthenticationTests
         {
         }
 
-        public SignInResult Result { get; set; } = SignInResult.Success;
-        public ApplicationUser? LastUser { get; private set; }
-        public int SignInCalls { get; private set; }
+        public ApplicationUser? SignedInUser { get; private set; }
         public bool SignOutCalled { get; private set; }
 
-        public override Task<SignInResult> PasswordSignInAsync(
+        public override Task SignInAsync(
             ApplicationUser user,
-            string password,
             bool isPersistent,
-            bool lockoutOnFailure)
+            string? authenticationMethod = null)
         {
-            LastUser = user;
-            SignInCalls++;
-            return Task.FromResult(Result);
+            SignedInUser = user;
+            return Task.CompletedTask;
         }
 
         public override Task SignOutAsync()
