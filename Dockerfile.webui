@@ -6,25 +6,22 @@ WORKDIR /src
 
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY versioning/versions.props versioning/
-COPY HRManager.Domain/HRManager.Domain.csproj HRManager.Domain/
-COPY HRManager.Application/HRManager.Application.csproj HRManager.Application/
-COPY HRManager.Infrastructure/HRManager.Infrastructure.csproj HRManager.Infrastructure/
-COPY HRManager.Infrastructure.Postgres/HRManager.Infrastructure.Postgres.csproj HRManager.Infrastructure.Postgres/
-COPY HRManager.Infrastructure.SqlServer/HRManager.Infrastructure.SqlServer.csproj HRManager.Infrastructure.SqlServer/
-COPY HRManager.WebUI/HRManager.WebUI.csproj HRManager.WebUI/
-RUN dotnet restore HRManager.WebUI/HRManager.WebUI.csproj
-
 COPY HRManager.Domain/ HRManager.Domain/
 COPY HRManager.Application/ HRManager.Application/
 COPY HRManager.Infrastructure/ HRManager.Infrastructure/
 COPY HRManager.Infrastructure.Postgres/ HRManager.Infrastructure.Postgres/
 COPY HRManager.Infrastructure.SqlServer/ HRManager.Infrastructure.SqlServer/
 COPY HRManager.WebUI/ HRManager.WebUI/
+# Restore after copying the Razor sources so the Web SDK includes the
+# Blazor framework static assets (wwwroot/_framework/blazor.web.js) in the publish output.
+RUN dotnet restore HRManager.WebUI/HRManager.WebUI.csproj
 RUN dotnet publish HRManager.WebUI/HRManager.WebUI.csproj \
     --configuration Release \
     --output /app/publish \
     --no-restore \
     -p:UseAppHost=false
+# The interactive server portal needs this asset; fail the build if the Web SDK omits it.
+RUN test -f /app/publish/wwwroot/_framework/blazor.web.js
 
 # ---- Runtime ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
