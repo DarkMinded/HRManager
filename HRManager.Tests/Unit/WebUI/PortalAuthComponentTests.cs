@@ -54,7 +54,7 @@ public class PortalAuthComponentTests
         cut2.Find("#email").Change("jane@example.com");
         cut2.Find("#password").Change("Password1!");
         cut2.Find("button[type=submit]").Click();
-        cut2.WaitForAssertion(() => Assert.EndsWith("/positions", navigation.Uri));
+        cut2.WaitForAssertion(() => Assert.EndsWith("/", navigation.Uri));
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class PortalAuthComponentTests
         cut.Find("#confirm-password").Change("Password1!");
         cut.Find("#privacy-consent").Change(true);
         cut.Find("button[type=submit]").Click();
-        cut.WaitForAssertion(() => Assert.EndsWith("/positions", navigation.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/", navigation.Uri));
 
         var account = Assert.Single(host.Accounts.Accounts);
         Assert.Equal("new@example.com", account.Email);
@@ -157,7 +157,7 @@ public class PortalAuthComponentTests
         cut.Find("#password").Change("NewPassword1!");
         cut.Find("#confirm-password").Change("NewPassword1!");
         cut.Find("button[type=submit]").Click();
-        cut.WaitForAssertion(() => Assert.EndsWith("/positions", navigation.Uri));
+        cut.WaitForAssertion(() => Assert.EndsWith("/", navigation.Uri));
         Assert.Equal("NewPassword1!", account.Password);
         Assert.Empty(host.Accounts.PendingSetups);
         Assert.Equal(account.UserId, authentication.SignedInUserId);

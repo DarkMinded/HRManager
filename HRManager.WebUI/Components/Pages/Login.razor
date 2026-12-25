@@ -75,7 +75,7 @@
             && ReturnUrl.StartsWith('/')
             && !ReturnUrl.StartsWith("//")
             ? ReturnUrl
-            : "/positions";
+            : "/";
         NavigationManager.NavigateTo(target, forceLoad: true);
     }
 

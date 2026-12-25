@@ -1,0 +1,52 @@
+@page "/admin"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IMediator Mediator
+
+<PageTitle>Admin</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Admin stuff</h1>
+    <a href="/" class="btn btn-sm btn-outline-secondary">Back to dashboard</a>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+@if (_access is not null)
+{
+    if (!_access.IsAdmin)
+    {
+        <AccessDenied />
+    }
+    else
+    {
+        <div class="row g-3">
+            <div class="col-md-4">
+                <DashboardCard Id="permissions-card"
+                               Title="Permission management"
+                               Description="Manage groups, permission templates, and user group membership."
+                               Href="/permissions" />
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private CurrentUserAccessDto? _access;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Mediator.Send(new GetCurrentUserAccessQuery());
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _access = result.Value;
+    }
+}

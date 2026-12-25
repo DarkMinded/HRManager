@@ -1,0 +1,67 @@
+@page "/timesheets-hub"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IMediator Mediator
+
+<PageTitle>Timesheets</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Timesheets</h1>
+    <a href="/" class="btn btn-sm btn-outline-secondary">Back to dashboard</a>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+@if (_access is not null)
+{
+    <div class="row g-3">
+        @if (_access.Has(PermissionCatalog.TimesheetsRead))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="my-timesheet-card"
+                               Title="My timesheet"
+                               Description="Track, edit, and submit your weekly hours."
+                               Href="/timesheets" />
+            </div>
+        }
+        @if (_access.Has(PermissionCatalog.TimesheetsExecute))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="review-timesheets-card"
+                               Title="Review timesheets"
+                               Description="Approve or reject submitted timesheets."
+                               Href="/timesheets/review" />
+            </div>
+        }
+    </div>
+
+    @if (!HasAnyOption)
+    {
+        <p>No timesheet options are available for your account.</p>
+    }
+}
+
+@code {
+    private CurrentUserAccessDto? _access;
+    private string? _error;
+
+    private bool HasAnyOption => _access!.HasAny(
+        PermissionCatalog.TimesheetsRead,
+        PermissionCatalog.TimesheetsWrite,
+        PermissionCatalog.TimesheetsExecute) == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Mediator.Send(new GetCurrentUserAccessQuery());
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _access = result.Value;
+    }
+}

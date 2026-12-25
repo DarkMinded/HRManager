@@ -33,6 +33,16 @@ internal sealed class FakePermissionService : IPermissionService
     public Task<bool> HasPermissionAsync(Guid userId, string permissionKey, CancellationToken cancellationToken = default) =>
         Task.FromResult(_grants.Contains((userId, permissionKey)));
 
+    public Task<IReadOnlyList<string>> GetPermissionsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(
+            _grants
+                .Where(grant => grant.UserId == userId)
+                .Select(grant => grant.PermissionKey)
+                .OrderBy(key => key, StringComparer.Ordinal)
+                .ToList());
+
     public Task<bool> IsInGroupAsync(Guid userId, string groupName, CancellationToken cancellationToken = default) =>
         Task.FromResult(_groups.Contains((userId, groupName)));
 }

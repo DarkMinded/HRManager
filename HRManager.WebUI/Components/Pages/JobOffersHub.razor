@@ -1,0 +1,106 @@
+@page "/job-offers"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IMediator Mediator
+
+<PageTitle>Job offers</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Job offers</h1>
+    <a href="/" class="btn btn-sm btn-outline-secondary">Back to dashboard</a>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+@if (_access is not null)
+{
+    <div class="row g-3">
+        @if (_access.Has(PermissionCatalog.PositionsRead))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="positions-card"
+                               Title="Positions"
+                               Description="Browse positions and apply to open roles."
+                               Href="/positions" />
+            </div>
+        }
+        @if (_access.Has(PermissionCatalog.PositionsWrite))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="new-position-card"
+                               Title="New position"
+                               Description="Create a position and configure its reply questions."
+                               Href="/positions/new" />
+            </div>
+        }
+        @if (_access.Has(PermissionCatalog.PositionsExecute))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="deleted-positions-card"
+                               Title="Deleted positions"
+                               Description="Review and restore deleted positions."
+                               Href="/positions/deleted" />
+            </div>
+        }
+        @if (_access.Has(PermissionCatalog.JobRequestsRead))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="job-requests-card"
+                               Title="Job requests"
+                               Description="See hiring requests sent to HR and their status."
+                               Href="/job-requests" />
+            </div>
+        }
+        @if (_access.Has(PermissionCatalog.JobRequestsWrite))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="new-job-request-card"
+                               Title="New job request"
+                               Description="Ask HR to open a new role."
+                               Href="/job-requests/new" />
+            </div>
+        }
+        @if (_access.Has(PermissionCatalog.ApplicationsRead))
+        {
+            <div class="col-md-4">
+                <DashboardCard Id="applications-card"
+                               Title="Candidate replies"
+                               Description="Review applications, CVs, and quiz answers."
+                               Href="/applications" />
+            </div>
+        }
+    </div>
+
+    @if (!HasAnyOption)
+    {
+        <p>No job offer options are available for your account.</p>
+    }
+}
+
+@code {
+    private CurrentUserAccessDto? _access;
+    private string? _error;
+
+    private bool HasAnyOption => _access!.HasAny(
+        PermissionCatalog.PositionsRead,
+        PermissionCatalog.PositionsWrite,
+        PermissionCatalog.PositionsExecute,
+        PermissionCatalog.JobRequestsRead,
+        PermissionCatalog.JobRequestsWrite,
+        PermissionCatalog.ApplicationsRead);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Mediator.Send(new GetCurrentUserAccessQuery());
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _access = result.Value;
+    }
+}

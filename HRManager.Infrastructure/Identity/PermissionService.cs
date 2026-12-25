@@ -26,6 +26,18 @@ public sealed class PermissionService : IPermissionService
             select permission.Id).AnyAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<string>> GetPermissionsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await (
+            from userRole in _context.UserRoles
+            join rolePermission in _context.RolePermissions on userRole.RoleId equals rolePermission.RoleId
+            join permission in _context.Permissions on rolePermission.PermissionId equals permission.Id
+            where userRole.UserId == userId
+            select permission.Key).Distinct().ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> IsInGroupAsync(
         Guid userId,
         string groupName,

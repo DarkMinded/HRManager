@@ -196,6 +196,9 @@ public sealed class IdentityInfrastructureTests
             var permissionService = scope.ServiceProvider.GetRequiredService<IPermissionService>();
             Assert.True(await permissionService.HasPermissionAsync(admin.Id, PermissionCatalog.PositionsWrite, cancellationToken));
             Assert.False(await permissionService.HasPermissionAsync(admin.Id, "unknown.permission", cancellationToken));
+            var adminPermissions = await permissionService.GetPermissionsAsync(admin.Id, cancellationToken);
+            Assert.Equal(PermissionCatalog.All.Count, adminPermissions.Count);
+            Assert.Contains(PermissionCatalog.PositionsWrite, adminPermissions);
             Assert.True(await permissionService.IsInGroupAsync(admin.Id, PermissionCatalog.AdminRole, cancellationToken));
             Assert.False(await permissionService.IsInGroupAsync(admin.Id, "MissingGroup", cancellationToken));
 
@@ -209,6 +212,9 @@ public sealed class IdentityInfrastructureTests
             Assert.True((await userManager.AddToRoleAsync(employeeUser, PermissionCatalog.EmployeeRole)).Succeeded);
             Assert.True(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsRead, cancellationToken));
             Assert.False(await permissionService.HasPermissionAsync(employeeUser.Id, PermissionCatalog.PositionsWrite, cancellationToken));
+            var employeePermissions = await permissionService.GetPermissionsAsync(employeeUser.Id, cancellationToken);
+            Assert.Contains(PermissionCatalog.PositionsRead, employeePermissions);
+            Assert.DoesNotContain(PermissionCatalog.PositionsWrite, employeePermissions);
             Assert.False(await permissionService.IsInGroupAsync(employeeUser.Id, PermissionCatalog.AdminRole, cancellationToken));
 
             var permissionGroupStore = scope.ServiceProvider.GetRequiredService<IPermissionGroupStore>();

@@ -31,6 +31,14 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
         await RunWithDiagnosticsAsync(async page =>
         {
             await LoginAsync(page, "admin@example.com", "Admin123!");
+            await WaitForPathAsync(page, "/");
+            await page.Locator("#job-offers-card").WaitForAsync();
+            await page.Locator("#timesheets-card").WaitForAsync();
+            await page.Locator("#admin-card").WaitForAsync();
+            await page.ClickAsync("#job-offers-card");
+            await WaitForPathAsync(page, "/job-offers");
+            await page.Locator("#positions-card").WaitForAsync();
+            await page.ClickAsync("#positions-card");
             await WaitForPathAsync(page, "/positions");
             await page.GetByText("No positions found.").WaitForAsync();
 
@@ -64,7 +72,11 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
             await WaitForPathAsync(page, "/positions");
             await page.GetByText("Senior Developer").WaitForAsync();
 
-            await page.ClickAsync("a[href='/permissions']");
+            await page.ClickAsync("a.navbar-brand");
+            await WaitForPathAsync(page, "/");
+            await page.ClickAsync("#admin-card");
+            await WaitForPathAsync(page, "/admin");
+            await page.ClickAsync("#permissions-card");
             await WaitForPathAsync(page, "/permissions");
             await page.GetByText("Permission management").WaitForAsync();
             await page.GetByText("Groups are permission templates").WaitForAsync();
@@ -84,6 +96,16 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
         await RunWithDiagnosticsAsync(async page =>
         {
             await LoginAsync(page, "employee@example.com", "Employee123!");
+            await WaitForPathAsync(page, "/");
+            await page.Locator("#job-offers-card").WaitForAsync();
+            await page.Locator("#timesheets-card").WaitForAsync();
+            Assert.Equal(0, await page.Locator("#admin-card").CountAsync());
+            await page.ClickAsync("#job-offers-card");
+            await WaitForPathAsync(page, "/job-offers");
+            await page.Locator("#positions-card").WaitForAsync();
+            Assert.Equal(0, await page.Locator("#new-position-card").CountAsync());
+            Assert.Equal(0, await page.Locator("#applications-card").CountAsync());
+            await page.ClickAsync("#positions-card");
             await WaitForPathAsync(page, "/positions");
             await page.GetByText("No positions found.").WaitForAsync();
 

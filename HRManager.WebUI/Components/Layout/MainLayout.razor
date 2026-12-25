@@ -5,32 +5,18 @@
         <nav class="navbar navbar-expand-sm navbar-light bg-light border-bottom mb-3">
             <div class="container">
                 <a class="navbar-brand" href="/">HRManager</a>
-                <div class="navbar-nav me-auto">
-                    <a class="nav-link" href="/positions">Positions</a>
-                    <a class="nav-link" href="/positions/new">New position</a>
-                    <a class="nav-link" href="/positions/deleted">Deleted positions</a>
-                    <a class="nav-link" href="/job-requests">Job requests</a>
-                    <a class="nav-link" href="/applications">Applications</a>
-                    <a class="nav-link" href="/timesheets">Timesheet</a>
-                    <a class="nav-link" href="/timesheets/review">Review timesheets</a>
-                    <a class="nav-link" href="/account/privacy">My data</a>
-                    <AuthorizeView Roles="@PermissionCatalog.AdminRole">
+                <div class="ms-auto">
+                    <AuthorizeView>
                         <Authorized>
-                            <a class="nav-link" href="/permissions">Permissions</a>
+                            <span class="navbar-text me-2">@context.User.Identity?.Name</span>
+                            <a class="btn btn-sm btn-outline-secondary" href="/logout">Sign out</a>
                         </Authorized>
+                        <NotAuthorized>
+                            <a class="btn btn-sm btn-outline-primary me-2" href="/register">Register</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="/login">Sign in</a>
+                        </NotAuthorized>
                     </AuthorizeView>
-                    <a class="nav-link" href="/privacy">Privacy</a>
                 </div>
-                <AuthorizeView>
-                    <Authorized>
-                        <span class="navbar-text me-2">@context.User.Identity?.Name</span>
-                        <a class="btn btn-sm btn-outline-secondary" href="/logout">Sign out</a>
-                    </Authorized>
-                    <NotAuthorized>
-                        <a class="btn btn-sm btn-outline-primary me-2" href="/register">Register</a>
-                        <a class="btn btn-sm btn-outline-secondary" href="/login">Sign in</a>
-                    </NotAuthorized>
-                </AuthorizeView>
             </div>
         </nav>
     </header>

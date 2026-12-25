@@ -173,7 +173,7 @@ public static class ExternalAuthenticationEndpoints
         if (!await authenticationService.SignInByUserIdAsync(result.Value.UserId))
             return Results.Redirect("/login?error=External+sign-in+failed.");
 
-        return Results.Redirect("/positions");
+        return Results.Redirect("/");
     }
 
     private static CookieOptions CreateConsentCookieOptions(bool isHttps) =>

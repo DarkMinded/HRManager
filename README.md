@@ -56,6 +56,16 @@ Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__Ad
 - Signed-in users with `accounts.read` can export their personal data as JSON from `/account/privacy`; `accounts.execute` allows self-service erasure. Both actions are permission-checked and audited, and default role permissions include account self-management for all roles including `Prospect`.
 - Registration and external sign-in do not rely on external identity alone; the password setup step is mandatory before access is granted.
 
+## Portal dashboard
+
+After sign-in the portal lands on `/` and shows card-based navigation filtered by the signed-in user's permissions and groups:
+
+- **Job offers** (`/job-offers`): positions, new/deleted positions, job requests, and candidate replies cards as permitted.
+- **Timesheets** (`/timesheets-hub`): my timesheet and review timesheets cards as permitted.
+- **Admin stuff** (`/admin`): admin-group-only cards, currently permission management.
+
+Each card opens its page, and the hub pages show only the options allowed for that user.
+
 ## Positions, replies, and job requests
 
 - **Position replies:** authenticated users with `applications.write` can apply from a position's **Apply** link (`/positions/{id}/apply`). HR/Admin/Manager with `applications.read` can review replies at `/applications`; `applications.execute` allows marking replies reviewed or rejected.

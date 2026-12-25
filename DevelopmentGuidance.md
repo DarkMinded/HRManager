@@ -61,3 +61,9 @@
   (`jobrequests.execute`). Replies are reviewed with `applications.read` / `applications.execute`.
 - All recruitment commands/queries live in `HRManager.Application/Positions`, `Recruitment`, and `JobRequests`, with
   persistence in `HRManager.Infrastructure` and UI routes in `HRManager.WebUI`.
+
+## Portal navigation
+
+- After sign-in the portal home (`/`) is a permission-filtered card dashboard (`Home`), not a full top navigation menu.
+- `GetCurrentUserAccessQuery` returns the signed-in user's permission keys and Admin-group membership using `IPermissionService.GetPermissionsAsync` / `IsInGroupAsync`.
+- Hub pages (`JobOffersHub` at `/job-offers`, `TimesheetsHub` at `/timesheets-hub`, `AdminHub` at `/admin`) render only the cards allowed by the current user's permissions; access checks remain enforced on each destination page and command handler.

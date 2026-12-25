@@ -186,7 +186,7 @@ public class ExternalAuthenticationEndpointTests
         var result = await ExternalAuthenticationEndpoints.HandleCompleteAsync("google", context);
         await result.ExecuteAsync(context);
 
-        Assert.Equal("/positions", context.Response.Headers.Location);
+        Assert.Equal("/", context.Response.Headers.Location);
         Assert.Equal(existing.UserId, Assert.Single(portal.SignedInUserIds));
         Assert.Equal("linked-subject", Assert.Single(host.Accounts.ExternalIdentities).Subject);
         Assert.Single(host.Accounts.Consents);

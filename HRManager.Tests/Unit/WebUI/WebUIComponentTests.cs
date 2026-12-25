@@ -16,17 +16,14 @@ namespace HRManager.Tests.Unit.WebUI;
 public class WebUIComponentTests
 {
     [Fact]
-    public void AccessDeniedAndHomeRenderExpectedContent()
+    public void AccessDeniedRendersExpectedContent()
     {
         using var context = new BunitContext();
 
         var denied = context.Render<AccessDenied>();
         Assert.Contains("Access denied", denied.Markup);
         Assert.Contains("do not have permission", denied.Markup);
-
-        var home = context.Render<Home>();
-        Assert.Contains("HRManager portal", home.Markup);
-        Assert.Contains("/positions", home.Markup);
+        Assert.Contains("Back to dashboard", denied.Markup);
     }
 
     [Fact]
