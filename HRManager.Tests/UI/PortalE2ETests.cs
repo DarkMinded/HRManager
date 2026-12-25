@@ -35,6 +35,8 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
             await page.Locator("#job-offers-card").WaitForAsync();
             await page.Locator("#timesheets-card").WaitForAsync();
             await page.Locator("#admin-card").WaitForAsync();
+            var versionText = await page.Locator("#webui-version").InnerTextAsync();
+            Assert.Matches(@"^Web UI v\d+\.\d+\.\d+$", versionText);
             Assert.Contains("theme-blue", await page.Locator("#job-offers-card").GetAttributeAsync("class"));
             Assert.Contains("theme-green", await page.Locator("#timesheets-card").GetAttributeAsync("class"));
             Assert.Contains("theme-purple", await page.Locator("#admin-card").GetAttributeAsync("class"));

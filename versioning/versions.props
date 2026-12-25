@@ -7,8 +7,8 @@
     <Version Condition="'$(MSBuildProjectName)' == 'HRManager.Infrastructure'">1.2.0</Version>
     <Version Condition="'$(MSBuildProjectName)' == 'HRManager.Infrastructure.Postgres'">1.1.0</Version>
     <Version Condition="'$(MSBuildProjectName)' == 'HRManager.Infrastructure.SqlServer'">1.1.0</Version>
-    <Version Condition="'$(MSBuildProjectName)' == 'HRManager.Tests'">1.3.0</Version>
+    <Version Condition="'$(MSBuildProjectName)' == 'HRManager.Tests'">1.3.1</Version>
     <Version Condition="'$(MSBuildProjectName)' == 'HRManager.UI'">1.0.1</Version>
-    <Version Condition="'$(MSBuildProjectName)' == 'HRManager.WebUI'">1.3.1</Version>
+    <Version Condition="'$(MSBuildProjectName)' == 'HRManager.WebUI'">1.3.2</Version>
   </PropertyGroup>
 </Project>

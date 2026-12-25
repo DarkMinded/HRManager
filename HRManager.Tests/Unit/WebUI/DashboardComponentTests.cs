@@ -1,7 +1,10 @@
+using System.Security.Claims;
 using Bunit;
 using HRManager.Application.Security;
 using HRManager.Tests.Support;
+using HRManager.WebUI.Components.Layout;
 using HRManager.WebUI.Components.Pages;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HRManager.Tests.Unit.WebUI;
@@ -252,5 +255,26 @@ public class DashboardComponentTests
         var anonymousHub = anonymousContext.Render<AdminHub>();
         anonymousHub.WaitForAssertion(() =>
             Assert.Contains("Authentication required.", anonymousHub.Markup));
+    }
+
+    [Fact]
+    public void MainLayoutDisplaysWebUiVersion()
+    {
+        using var context = new BunitContext();
+        context.AddAuthorization();
+        context.Services.AddSingleton<AuthenticationStateProvider>(new AnonymousAuthenticationStateProvider());
+
+        var layout = context.Render<CascadingAuthenticationState>(
+            parameters => parameters.AddChildContent<MainLayout>());
+
+        Assert.Contains("id=\"webui-version\"", layout.Markup);
+        var expectedVersion = typeof(MainLayout).Assembly.GetName().Version?.ToString(3);
+        Assert.Contains($"Web UI v{expectedVersion}", layout.Markup);
+    }
+
+    private sealed class AnonymousAuthenticationStateProvider : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
     }
 }

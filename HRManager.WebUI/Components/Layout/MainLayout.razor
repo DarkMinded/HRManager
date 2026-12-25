@@ -1,10 +1,12 @@
 ﻿@inherits LayoutComponentBase
+@using System.Reflection
 
 <div class="page">
     <header>
         <nav class="navbar navbar-expand-sm navbar-light bg-light border-bottom mb-3">
             <div class="container">
                 <a class="navbar-brand" href="/">HRManager</a>
+                <span id="webui-version" class="navbar-text small text-muted ms-2">Web UI v@(Version)</span>
                 <div class="ms-auto">
                     <AuthorizeView>
                         <Authorized>
@@ -31,3 +33,19 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private static readonly string Version = ResolveVersion();
+
+    private static string ResolveVersion()
+    {
+        var informational = typeof(MainLayout).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(informational))
+            return informational.Split('+')[0];
+
+        var version = typeof(MainLayout).Assembly.GetName().Version;
+        return version is null ? "unknown" : version.ToString(3);
+    }
+}
