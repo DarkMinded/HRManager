@@ -11,7 +11,7 @@ Browser-based HR portal and REST API built with .NET 10, Blazor Web App (Interac
 | `HRManager.Infrastructure` | Shared `AppDbContext`, Identity stores, repositories, permission service, audit writer, seeding, provider selection. |
 | `HRManager.Infrastructure.Postgres` | PostgreSQL EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`, `AddAuthAccounts`). |
 | `HRManager.Infrastructure.SqlServer` | SQL Server EF Core migrations (`InitialCreate`, `AddPersistedLookups`, `AddTimesheets`, `AddAuthAccounts`). |
-| `HRManager.WebUI` | Blazor Web App Interactive Server portal (local and external sign-in/registration, privacy and account data pages, Positions and Timesheet pages). |
+| `HRManager.WebUI` | Blazor Web App Interactive Server portal (local and external sign-in/registration, privacy and account data pages, Positions, recruitment/job requests, and Timesheet pages). |
 | `HRManager.API` | Minimal API REST host for external clients and future MAUI clients. |
 | `HRManager.UI` | Existing .NET MAUI client (future portal companion). |
 | `HRManager.Tests` | xUnit v3 unit tests, Reqnroll acceptance tests, bUnit component tests, Testcontainers integration tests. |
@@ -55,6 +55,14 @@ Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__Ad
 - Consent records, external identity links, and pending password setups are persisted entities (`UserConsents`, `ExternalIdentities`, `PendingPasswordSetups`) with lookup tables (`ConsentTypes`, `IdentityProviders`). The privacy notice is rendered at `/privacy`.
 - Signed-in users with `accounts.read` can export their personal data as JSON from `/account/privacy`; `accounts.execute` allows self-service erasure. Both actions are permission-checked and audited, and default role permissions include account self-management for all roles including `Prospect`.
 - Registration and external sign-in do not rely on external identity alone; the password setup step is mandatory before access is granted.
+
+## Positions, replies, and job requests
+
+- **Position replies:** authenticated users with `applications.write` can apply from a position's **Apply** link (`/positions/{id}/apply`). HR/Admin/Manager with `applications.read` can review replies at `/applications`; `applications.execute` allows marking replies reviewed or rejected.
+- **CV import:** the reply form accepts PDF, DOCX, TXT, MD, and CSV CV files (up to 5 MB), extracts candidate name, email, and phone, and pre-fills the reply for review. Extracted CV text and parsed data are stored with the reply.
+- **Customizable quiz:** HR/Admin with `positions.write` configure any number of required or optional questions per position on the position edit page. Answers are snapshotted with the reply, so later question edits do not rewrite historical replies.
+- **Job requests:** Managers with `jobrequests.write` create job requests to HR at `/job-requests/new`. HR/Admin with `jobrequests.read` and `jobrequests.execute` review and approve or reject them at `/job-requests`.
+- New default permissions: `jobrequests.read`, `jobrequests.write`, `jobrequests.execute`, `applications.read`, `applications.write`, and `applications.execute`. Managers receive job-request read/write and application read/write; HR receives full job-request/application access; every role can submit a reply (`applications.write`).
 
 ## Project versions and compatibility
 

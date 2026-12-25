@@ -1,0 +1,102 @@
+@page "/job-requests"
+@attribute [Authorize(Policy = PermissionCatalog.JobRequestsRead)]
+@rendermode InteractiveServer
+@inject IMediator Mediator
+
+<PageTitle>Job requests</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Job requests</h1>
+    <a href="/job-requests/new" class="btn btn-primary">New job request</a>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+@if (_requests is null)
+{
+    <p>Loading job requests...</p>
+}
+else if (_requests.Count == 0)
+{
+    <p>No job requests found.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Justification</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var request in _requests)
+            {
+                <tr data-job-request="@request.Id">
+                    <td>@request.Title</td>
+                    <td>@request.Description</td>
+                    <td>@request.Justification</td>
+                    <td>@request.Status</td>
+                    <td>
+                        @if (request.Status == JobRequestStatusCatalog.Submitted)
+                        {
+                            <button type="button"
+                                    id="approve-job-request-@request.Id"
+                                    class="btn btn-sm btn-outline-success"
+                                    @onclick="() => ReviewAsync(request.Id, true)">
+                                Approve
+                            </button>
+                            <button type="button"
+                                    id="reject-job-request-@request.Id"
+                                    class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => ReviewAsync(request.Id, false)">
+                                Reject
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<JobRequestDto>? _requests;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Mediator.Send(new GetJobRequestsQuery());
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            _requests = null;
+            return;
+        }
+
+        _requests = result.Value;
+    }
+
+    private async Task ReviewAsync(Guid id, bool approve)
+    {
+        _error = null;
+        var result = approve
+            ? await Mediator.Send(new ApproveJobRequestCommand { Id = id })
+            : await Mediator.Send(new RejectJobRequestCommand { Id = id });
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        await LoadAsync();
+    }
+}

@@ -92,11 +92,16 @@ internal sealed class TestApplicationHost : IDisposable
         services.AddSingleton<IAccountStore>(Accounts);
         services.AddSingleton<IAuthLookupRepository>(AuthLookups);
         services.AddSingleton<IPermissionGroupStore>(PermissionGroups);
+        services.AddSingleton<IJobRequestRepository>(JobRequests);
+        services.AddSingleton<IPositionApplicationRepository>(Applications);
+        services.AddSingleton<IRecruitmentLookupRepository>(RecruitmentLookups);
         services.AddSingleton<ICurrentUser>(CurrentUser);
         services.AddSingleton<IPermissionService>(Permissions);
         services.AddSingleton<IAuditWriter>(Audit);
         services.AddSingleton<IUnitOfWork>(UnitOfWork);
         services.AddSingleton<TimeProvider>(new FixedTimeProvider(UtcNow));
+        Applications.PositionNameResolver = positionId =>
+            Positions.Items.FirstOrDefault(position => position.Id == positionId)?.Name ?? string.Empty;
         _services = services.BuildServiceProvider();
     }
 
@@ -107,6 +112,9 @@ internal sealed class TestApplicationHost : IDisposable
     public RecordingAccountStore Accounts { get; } = new();
     public RecordingAuthLookupRepository AuthLookups { get; } = new();
     public RecordingPermissionGroupStore PermissionGroups { get; } = new();
+    public RecordingJobRequestRepository JobRequests { get; } = new();
+    public RecordingPositionApplicationRepository Applications { get; } = new();
+    public RecordingRecruitmentLookupRepository RecruitmentLookups { get; } = new();
     public RecordingAuditWriter Audit { get; } = new();
     public RecordingUnitOfWork UnitOfWork { get; } = new();
     public FakeCurrentUser CurrentUser { get; } = new();

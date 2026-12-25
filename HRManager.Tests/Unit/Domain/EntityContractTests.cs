@@ -37,7 +37,38 @@ public class EntityContractTests
         new("ConsentType", () => new ConsentType("PrivacyNotice")),
         new("ExternalIdentity", () => new ExternalIdentity(Guid.NewGuid(), new IdentityProvider("Google"), "subject")),
         new("UserConsent", () => new UserConsent(Guid.NewGuid(), new ConsentType("PrivacyNotice"), "2026-12-23")),
-        new("PendingPasswordSetup", () => new PendingPasswordSetup(Guid.NewGuid()))
+        new("PendingPasswordSetup", () => new PendingPasswordSetup(Guid.NewGuid())),
+        new("JobRequestStatus", () => new JobRequestStatus("Submitted")),
+        new("JobRequest", () => new JobRequest(
+            Guid.NewGuid(),
+            "Developer",
+            "Build a product",
+            "Team growth",
+            new JobRequestStatus("Submitted"))),
+        new("PositionApplicationStatus", () => new PositionApplicationStatus("Submitted")),
+        new("PositionQuestion", () => new PositionQuestion(Guid.NewGuid(), "Why apply?", 0, true)),
+        new("PositionApplication", () => new PositionApplication(
+            Guid.NewGuid(),
+            "Jane Doe",
+            "jane@example.com",
+            "+351 912 345 678",
+            "jane.pdf",
+            "Jane Doe CV",
+            new PositionApplicationStatus("Submitted"))),
+        new("PositionApplicationAnswer", () =>
+        {
+            var positionId = Guid.NewGuid();
+            var question = new PositionQuestion(positionId, "Why apply?", 0, true);
+            var application = new PositionApplication(
+                positionId,
+                "Jane Doe",
+                "jane@example.com",
+                null,
+                null,
+                null,
+                new PositionApplicationStatus("Submitted"));
+            return new PositionApplicationAnswer(application, question, "I like the role.");
+        })
     ];
 
     public static TheoryData<EntityFactory> EntityFactories => new(Factories);

@@ -34,6 +34,12 @@ public static class PermissionCatalog
     public const string RolesRead = "roles.read";
     public const string RolesWrite = "roles.write";
     public const string RolesExecute = "roles.execute";
+    public const string JobRequestsRead = "jobrequests.read";
+    public const string JobRequestsWrite = "jobrequests.write";
+    public const string JobRequestsExecute = "jobrequests.execute";
+    public const string ApplicationsRead = "applications.read";
+    public const string ApplicationsWrite = "applications.write";
+    public const string ApplicationsExecute = "applications.execute";
 
     public static IReadOnlyList<string> Roles { get; } =
     [
@@ -60,7 +66,13 @@ public static class PermissionCatalog
         new(AccountsExecute, "accounts", ExecuteAction, "Erase own account and personal data"),
         new(RolesRead, "roles", ReadAction, "View roles"),
         new(RolesWrite, "roles", WriteAction, "Create and edit roles"),
-        new(RolesExecute, "roles", ExecuteAction, "Delete and restore roles")
+        new(RolesExecute, "roles", ExecuteAction, "Delete and restore roles"),
+        new(JobRequestsRead, "jobrequests", ReadAction, "View job requests"),
+        new(JobRequestsWrite, "jobrequests", WriteAction, "Create job requests"),
+        new(JobRequestsExecute, "jobrequests", ExecuteAction, "Approve or reject job requests"),
+        new(ApplicationsRead, "applications", ReadAction, "View candidate replies"),
+        new(ApplicationsWrite, "applications", WriteAction, "Submit a candidate reply"),
+        new(ApplicationsExecute, "applications", ExecuteAction, "Review or reject candidate replies")
     ];
 
     public static IReadOnlyList<string> DefaultPermissionsFor(string role)
@@ -81,7 +93,13 @@ public static class PermissionCatalog
                 AccountsRead,
                 AccountsWrite,
                 AccountsExecute,
-                RolesRead
+                RolesRead,
+                JobRequestsRead,
+                JobRequestsWrite,
+                JobRequestsExecute,
+                ApplicationsRead,
+                ApplicationsWrite,
+                ApplicationsExecute
             ],
             LegalRole =>
             [
@@ -90,7 +108,8 @@ public static class PermissionCatalog
                 TimesheetsRead,
                 AccountsRead,
                 AccountsWrite,
-                AccountsExecute
+                AccountsExecute,
+                ApplicationsWrite
             ],
             ManagerRole =>
             [
@@ -100,7 +119,11 @@ public static class PermissionCatalog
                 TimesheetsExecute,
                 AccountsRead,
                 AccountsWrite,
-                AccountsExecute
+                AccountsExecute,
+                JobRequestsRead,
+                JobRequestsWrite,
+                ApplicationsRead,
+                ApplicationsWrite
             ],
             EmployeeRole =>
             [
@@ -109,14 +132,16 @@ public static class PermissionCatalog
                 TimesheetsWrite,
                 AccountsRead,
                 AccountsWrite,
-                AccountsExecute
+                AccountsExecute,
+                ApplicationsWrite
             ],
             ProspectRole =>
             [
                 PositionsRead,
                 AccountsRead,
                 AccountsWrite,
-                AccountsExecute
+                AccountsExecute,
+                ApplicationsWrite
             ],
             _ => []
         };

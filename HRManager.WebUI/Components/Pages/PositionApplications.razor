@@ -1,0 +1,116 @@
+@page "/applications"
+@attribute [Authorize(Policy = PermissionCatalog.ApplicationsRead)]
+@rendermode InteractiveServer
+@inject IMediator Mediator
+
+<PageTitle>Applications</PageTitle>
+
+<h1>Candidate replies</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+
+@if (_applications is null)
+{
+    <p>Loading applications...</p>
+}
+else if (_applications.Count == 0)
+{
+    <p>No candidate replies found.</p>
+}
+else
+{
+    @foreach (var application in _applications)
+    {
+        <div class="card mb-3" data-application="@application.Id">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@application.CandidateName</strong>
+                <span>@application.Status</span>
+            </div>
+            <div class="card-body">
+                <p class="mb-1"><strong>Position:</strong> @application.PositionName</p>
+                <p class="mb-1"><strong>Email:</strong> @application.Email</p>
+                @if (!string.IsNullOrWhiteSpace(application.Phone))
+                {
+                    <p class="mb-1"><strong>Phone:</strong> @application.Phone</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(application.CvFileName))
+                {
+                    <p class="mb-1"><strong>CV:</strong> @application.CvFileName</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(application.CvText))
+                {
+                    <details class="mb-2">
+                        <summary>CV text</summary>
+                        <pre class="mt-2">@application.CvText</pre>
+                    </details>
+                }
+                @if (application.Answers.Count > 0)
+                {
+                    <h3 class="h6">Quiz answers</h3>
+                    <dl>
+                        @foreach (var answer in application.Answers)
+                        {
+                            <dt>@answer.QuestionPrompt</dt>
+                            <dd>@answer.AnswerText</dd>
+                        }
+                    </dl>
+                }
+                @if (application.Status == ApplicationStatusCatalog.Submitted)
+                {
+                    <button type="button"
+                            id="review-application-@application.Id"
+                            class="btn btn-sm btn-outline-success"
+                            @onclick="() => ReviewAsync(application.Id, ApplicationStatusCatalog.Reviewed)">
+                        Mark reviewed
+                    </button>
+                    <button type="button"
+                            id="reject-application-@application.Id"
+                            class="btn btn-sm btn-outline-danger"
+                            @onclick="() => ReviewAsync(application.Id, ApplicationStatusCatalog.Rejected)">
+                        Reject
+                    </button>
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private IReadOnlyList<PositionApplicationDto>? _applications;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Mediator.Send(new GetPositionApplicationsQuery());
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            _applications = null;
+            return;
+        }
+
+        _applications = result.Value;
+    }
+
+    private async Task ReviewAsync(Guid id, string decision)
+    {
+        _error = null;
+        var result = await Mediator.Send(new ReviewPositionApplicationCommand
+        {
+            Id = id,
+            Decision = decision
+        });
+        if (!result.IsSuccess)
+        {
+            _error = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        await LoadAsync();
+    }
+}

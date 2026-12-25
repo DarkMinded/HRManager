@@ -71,6 +71,9 @@ public static class DependencyInjection
         services.AddScoped<IAuthLookupRepository, AuthLookupRepository>();
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<IPermissionGroupStore, PermissionGroupStore>();
+        services.AddScoped<IJobRequestRepository, JobRequestRepository>();
+        services.AddScoped<IPositionApplicationRepository, PositionApplicationRepository>();
+        services.AddScoped<IRecruitmentLookupRepository, RecruitmentLookupRepository>();
 
         return services;
     }

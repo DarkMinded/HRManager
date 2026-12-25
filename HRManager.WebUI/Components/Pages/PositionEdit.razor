@@ -1,6 +1,6 @@
 @page "/positions/{Id:guid}/edit"
 @attribute [Authorize(Policy = PermissionCatalog.PositionsWrite)]
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IMediator Mediator
 @inject NavigationManager NavigationManager
 
@@ -47,6 +47,64 @@ else
         <button type="submit" class="btn btn-primary">Save</button>
         <a href="/positions" class="btn btn-secondary">Cancel</a>
     </EditForm>
+
+    <hr />
+    <h2>Reply questions</h2>
+    <p class="text-muted">These questions appear on the candidate reply form for this position. Positions can have any number of questions.</p>
+    @if (_questionError is not null)
+    {
+        <div class="alert alert-danger" role="alert">@_questionError</div>
+    }
+    @if (_questionMessage is not null)
+    {
+        <div class="alert alert-success" role="status">@_questionMessage</div>
+    }
+    @if (_questions.Count == 0)
+    {
+        <p>No reply questions configured.</p>
+    }
+    else
+    {
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Question</th>
+                    <th>Required</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var question in _questions)
+                {
+                    <tr>
+                        <td>
+                            <input class="form-control"
+                                   id="question-prompt-@question.ClientKey"
+                                   value="@question.Prompt"
+                                   @onchange="e => question.Prompt = e.Value?.ToString() ?? string.Empty" />
+                        </td>
+                        <td>
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="question-required-@question.ClientKey"
+                                   checked="@question.IsRequired"
+                                   @onchange="e => question.IsRequired = e.Value is true" />
+                        </td>
+                        <td>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    id="remove-question-@question.ClientKey"
+                                    @onclick="() => _questions.Remove(question)">
+                                Remove
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <button type="button" id="add-question" class="btn btn-outline-secondary" @onclick="AddQuestion">Add question</button>
+    <button type="button" id="save-questions" class="btn btn-primary" @onclick="SaveQuestionsAsync">Save questions</button>
 }
 
 @code {
@@ -55,6 +113,9 @@ else
 
     private readonly PositionModel _model = new();
     private readonly List<string> _errors = [];
+    private readonly List<QuestionModel> _questions = [];
+    private string? _questionError;
+    private string? _questionMessage;
     private bool _loaded;
     private bool _notFound;
 
@@ -74,6 +135,62 @@ else
         _model.Name = result.Value!.Name;
         _model.Description = result.Value.Description;
         _model.HierarchicalLevel = result.Value.HierarchicalLevel;
+        var questionsResult = await Mediator.Send(new GetPositionQuestionsQuery { PositionId = Id });
+        if (!questionsResult.IsSuccess)
+        {
+            _questionError = string.Join(" ", questionsResult.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _questions.Clear();
+        _questions.AddRange(questionsResult.Value!.Select(question => new QuestionModel
+        {
+            Id = question.Id,
+            Prompt = question.Prompt,
+            IsRequired = question.IsRequired
+        }));
+    }
+
+    private void AddQuestion()
+    {
+        _questionMessage = null;
+        _questions.Add(new QuestionModel());
+    }
+
+    private async Task SaveQuestionsAsync()
+    {
+        _questionError = null;
+        _questionMessage = null;
+        var result = await Mediator.Send(new SetPositionQuestionsCommand
+        {
+            PositionId = Id,
+            Questions = _questions
+                .Select(question => new PositionQuestionInput
+                {
+                    Prompt = question.Prompt,
+                    IsRequired = question.IsRequired
+                })
+                .ToList()
+        });
+        if (!result.IsSuccess)
+        {
+            _questionError = string.Join(" ", result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        var reloaded = await Mediator.Send(new GetPositionQuestionsQuery { PositionId = Id });
+        if (reloaded.IsSuccess)
+        {
+            _questions.Clear();
+            _questions.AddRange(reloaded.Value!.Select(question => new QuestionModel
+            {
+                Id = question.Id,
+                Prompt = question.Prompt,
+                IsRequired = question.IsRequired
+            }));
+        }
+
+        _questionMessage = "Reply questions updated.";
     }
 
     private async Task SaveAsync(EditContext _)
@@ -101,5 +218,13 @@ else
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public int HierarchicalLevel { get; set; }
+    }
+
+    private sealed class QuestionModel
+    {
+        public Guid Id { get; init; }
+        public Guid ClientKey { get; } = Guid.NewGuid();
+        public string Prompt { get; set; } = string.Empty;
+        public bool IsRequired { get; set; }
     }
 }

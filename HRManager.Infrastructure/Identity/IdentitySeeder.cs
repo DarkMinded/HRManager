@@ -92,6 +92,20 @@ public static class IdentitySeeder
             cancellationToken);
 
         await EnsureLookupsAsync(
+            context.JobRequestStatuses,
+            JobRequestStatusCatalog.All,
+            name => new JobRequestStatus(name),
+            status => status.Name,
+            cancellationToken);
+
+        await EnsureLookupsAsync(
+            context.PositionApplicationStatuses,
+            ApplicationStatusCatalog.All,
+            name => new PositionApplicationStatus(name),
+            status => status.Name,
+            cancellationToken);
+
+        await EnsureLookupsAsync(
             context.IdentityProviders,
             IdentityProviderCatalog.All,
             name => new IdentityProvider(name),

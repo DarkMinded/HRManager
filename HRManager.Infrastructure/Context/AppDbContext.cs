@@ -36,6 +36,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<ExternalIdentity> ExternalIdentities { get; set; } = null!;
     public DbSet<UserConsent> UserConsents { get; set; } = null!;
     public DbSet<PendingPasswordSetup> PendingPasswordSetups { get; set; } = null!;
+    public DbSet<JobRequestStatus> JobRequestStatuses { get; set; } = null!;
+    public DbSet<JobRequest> JobRequests { get; set; } = null!;
+    public DbSet<PositionQuestion> PositionQuestions { get; set; } = null!;
+    public DbSet<PositionApplicationStatus> PositionApplicationStatuses { get; set; } = null!;
+    public DbSet<PositionApplication> PositionApplications { get; set; } = null!;
+    public DbSet<PositionApplicationAnswer> PositionApplicationAnswers { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -64,6 +70,94 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             entity.HasKey(p => p.Id);
             entity.Property(p => p.Name).IsRequired();
             entity.Property(p => p.Description).IsRequired();
+        });
+
+        builder.Entity<PositionQuestion>(entity =>
+        {
+            entity.ToTable("PositionQuestions");
+            entity.HasKey(question => question.Id);
+            entity.Property(question => question.Prompt).IsRequired();
+            entity.HasIndex(question => new { question.PositionId, question.DisplayOrder });
+
+            entity.HasOne<Position>()
+                .WithMany()
+                .HasForeignKey(question => question.PositionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<JobRequestStatus>(entity =>
+        {
+            entity.ToTable("JobRequestStatuses");
+            entity.HasKey(status => status.Id);
+            entity.Property(status => status.Name).IsRequired();
+            entity.HasIndex(status => status.Name).IsUnique();
+        });
+
+        builder.Entity<JobRequest>(entity =>
+        {
+            entity.ToTable("JobRequests");
+            entity.HasKey(request => request.Id);
+            entity.Property(request => request.Title).IsRequired();
+            entity.Property(request => request.Description).IsRequired();
+            entity.Property(request => request.Justification).IsRequired();
+            entity.HasIndex(request => request.StatusId);
+
+            entity.HasOne(request => request.Status)
+                .WithMany()
+                .HasForeignKey(request => request.StatusId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(request => request.RequestedById)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<PositionApplicationStatus>(entity =>
+        {
+            entity.ToTable("PositionApplicationStatuses");
+            entity.HasKey(status => status.Id);
+            entity.Property(status => status.Name).IsRequired();
+            entity.HasIndex(status => status.Name).IsUnique();
+        });
+
+        builder.Entity<PositionApplication>(entity =>
+        {
+            entity.ToTable("PositionApplications");
+            entity.HasKey(application => application.Id);
+            entity.Property(application => application.CandidateName).IsRequired();
+            entity.Property(application => application.Email).IsRequired();
+            entity.Property(application => application.Phone).IsRequired();
+            entity.HasIndex(application => new { application.PositionId, application.CreatedAtUtc });
+
+            entity.HasOne<Position>()
+                .WithMany()
+                .HasForeignKey(application => application.PositionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(application => application.Status)
+                .WithMany()
+                .HasForeignKey(application => application.StatusId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<PositionApplicationAnswer>(entity =>
+        {
+            entity.ToTable("PositionApplicationAnswers");
+            entity.HasKey(answer => answer.Id);
+            entity.Property(answer => answer.QuestionPrompt).IsRequired();
+            entity.Property(answer => answer.AnswerText).IsRequired();
+            entity.HasIndex(answer => new { answer.PositionApplicationId, answer.PositionQuestionId }).IsUnique();
+
+            entity.HasOne(answer => answer.PositionApplication)
+                .WithMany(application => application.Answers)
+                .HasForeignKey(answer => answer.PositionApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<PositionQuestion>()
+                .WithMany()
+                .HasForeignKey(answer => answer.PositionQuestionId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Department>(entity =>

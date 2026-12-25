@@ -48,6 +48,9 @@ public class Result
 
     public static Result<T> Failure<T>(IReadOnlyList<ResultError> errors) => new(false, default, errors);
 
+    public static Result<T> NotFound<T>(string message) =>
+        Failure<T>(new ResultError(ResultErrorType.NotFound, message));
+
     public static Result<T> ValidationFailure<T>(IEnumerable<string> messages) =>
         new(false, default, messages.Select(message => new ResultError(ResultErrorType.Validation, message)).ToList());
 
@@ -62,8 +65,7 @@ public class Result
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
             binder: null,
             types: [typeof(bool), typeof(TResponse).GetGenericArguments()[0], typeof(IReadOnlyList<ResultError>)],
-            modifiers: null)
-            ?? throw new InvalidOperationException($"Cannot create failure result of type {typeof(TResponse).Name}.");
+            modifiers: null)!;
 
         return (TResponse)constructor.Invoke([false, null, errors]);
     }

@@ -169,6 +169,12 @@ public sealed class IdentityInfrastructureTests
                 ConsentTypeCatalog.All.Count,
                 await context.ConsentTypes.CountAsync(cancellationToken));
             Assert.Equal(
+                JobRequestStatusCatalog.All.Count,
+                await context.JobRequestStatuses.CountAsync(cancellationToken));
+            Assert.Equal(
+                ApplicationStatusCatalog.All.Count,
+                await context.PositionApplicationStatuses.CountAsync(cancellationToken));
+            Assert.Equal(
                 PermissionCatalog.Roles.Count,
                 await context.RolePermissions.Select(rolePermission => rolePermission.RoleId).Distinct().CountAsync(cancellationToken));
 
@@ -352,6 +358,131 @@ public sealed class IdentityInfrastructureTests
                     outerToken),
                 cancellationToken);
             Assert.NotNull(await positionRepository.GetByIdAsync(nestedId, cancellationToken));
+
+            var recruitmentPosition = new Position("Recruitment Role", "Hires people", 1);
+            await positionRepository.AddAsync(recruitmentPosition, cancellationToken);
+            var firstQuestion = new PositionQuestion(
+                recruitmentPosition.Id,
+                "Why apply?",
+                0,
+                isRequired: true);
+            await positionRepository.ReplaceQuestionsAsync(
+                recruitmentPosition.Id,
+                [firstQuestion],
+                cancellationToken);
+            var storedQuestions = await positionRepository.GetQuestionsAsync(
+                recruitmentPosition.Id,
+                cancellationToken);
+            Assert.Equal("Why apply?", Assert.Single(storedQuestions).Prompt);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                positionRepository.ReplaceQuestionsAsync(
+                    recruitmentPosition.Id,
+                    [new PositionQuestion(Guid.NewGuid(), "Wrong position", 0, false)],
+                    cancellationToken));
+
+            var secondQuestion = new PositionQuestion(
+                recruitmentPosition.Id,
+                "Availability?",
+                0,
+                isRequired: false);
+            await positionRepository.ReplaceQuestionsAsync(
+                recruitmentPosition.Id,
+                [secondQuestion],
+                cancellationToken);
+            var activeQuestions = await positionRepository.GetQuestionsAsync(
+                recruitmentPosition.Id,
+                cancellationToken);
+            Assert.Equal("Availability?", Assert.Single(activeQuestions).Prompt);
+
+            var recruitmentLookupRepository = scope.ServiceProvider.GetRequiredService<IRecruitmentLookupRepository>();
+            var submittedJobRequestStatus = await recruitmentLookupRepository.GetJobRequestStatusAsync(
+                JobRequestStatusCatalog.Submitted,
+                cancellationToken);
+            Assert.NotNull(submittedJobRequestStatus);
+            Assert.Null(await recruitmentLookupRepository.GetJobRequestStatusAsync("Missing", cancellationToken));
+            var submittedApplicationStatus = await recruitmentLookupRepository.GetPositionApplicationStatusAsync(
+                ApplicationStatusCatalog.Submitted,
+                cancellationToken);
+            Assert.NotNull(submittedApplicationStatus);
+            Assert.Null(await recruitmentLookupRepository.GetPositionApplicationStatusAsync("Missing", cancellationToken));
+
+            var jobRequestRepository = scope.ServiceProvider.GetRequiredService<IJobRequestRepository>();
+            var jobRequest = new JobRequest(
+                admin.Id,
+                "Developer",
+                "Builds software",
+                "Team growth",
+                submittedJobRequestStatus);
+            await jobRequestRepository.AddAsync(jobRequest, cancellationToken);
+            var fetchedJobRequest = await jobRequestRepository.GetByIdAsync(jobRequest.Id, cancellationToken);
+            Assert.NotNull(fetchedJobRequest);
+            Assert.Equal(JobRequestStatusCatalog.Submitted, fetchedJobRequest.Status.Name);
+            var readOnlyJobRequest = await jobRequestRepository.GetByIdReadOnlyAsync(jobRequest.Id, cancellationToken);
+            Assert.NotNull(readOnlyJobRequest);
+            Assert.Contains(
+                await jobRequestRepository.GetAllReadOnlyAsync(cancellationToken),
+                item => item.Id == jobRequest.Id);
+            Assert.Null(await jobRequestRepository.GetByIdReadOnlyAsync(Guid.NewGuid(), cancellationToken));
+            var approvedJobRequestStatus = await recruitmentLookupRepository.GetJobRequestStatusAsync(
+                JobRequestStatusCatalog.Approved,
+                cancellationToken);
+            Assert.NotNull(approvedJobRequestStatus);
+            fetchedJobRequest.ChangeStatus(approvedJobRequestStatus, admin.Id, occurredAtUtc);
+            await jobRequestRepository.UpdateAsync(fetchedJobRequest, cancellationToken);
+            context.ChangeTracker.Clear();
+            var updatedJobRequest = await jobRequestRepository.GetByIdReadOnlyAsync(jobRequest.Id, cancellationToken);
+            Assert.NotNull(updatedJobRequest);
+            Assert.Equal(JobRequestStatusCatalog.Approved, updatedJobRequest.Status.Name);
+            Assert.Equal(admin.Id, updatedJobRequest.ReviewedById);
+
+            var positionApplicationRepository =
+                scope.ServiceProvider.GetRequiredService<IPositionApplicationRepository>();
+            var currentSubmittedApplicationStatus =
+                await recruitmentLookupRepository.GetPositionApplicationStatusAsync(
+                    ApplicationStatusCatalog.Submitted,
+                    cancellationToken);
+            Assert.NotNull(currentSubmittedApplicationStatus);
+            var positionApplication = new PositionApplication(
+                recruitmentPosition.Id,
+                "Jane Doe",
+                "jane@example.com",
+                "+351 912 345 678",
+                "jane.txt",
+                "Jane Doe CV",
+                currentSubmittedApplicationStatus);
+            positionApplication.AddAnswer(secondQuestion, "Immediately");
+            await positionApplicationRepository.AddAsync(positionApplication, cancellationToken);
+            var fetchedApplication = await positionApplicationRepository.GetByIdAsync(
+                positionApplication.Id,
+                cancellationToken);
+            Assert.NotNull(fetchedApplication);
+            Assert.Equal(ApplicationStatusCatalog.Submitted, fetchedApplication.Status.Name);
+            Assert.Single(fetchedApplication.Answers);
+            var readOnlyApplication = await positionApplicationRepository.GetByIdReadOnlyAsync(
+                positionApplication.Id,
+                cancellationToken);
+            Assert.NotNull(readOnlyApplication);
+            var allApplications = await positionApplicationRepository.GetAllReadOnlyAsync(cancellationToken);
+            var storedApplication = Assert.Single(allApplications, item => item.Application.Id == positionApplication.Id);
+            Assert.Equal("Recruitment Role", storedApplication.PositionName);
+            Assert.Null(await positionApplicationRepository.GetByIdReadOnlyAsync(Guid.NewGuid(), cancellationToken));
+            context.ChangeTracker.Clear();
+            var detachedApplication = await positionApplicationRepository.GetByIdReadOnlyAsync(
+                positionApplication.Id,
+                cancellationToken);
+            Assert.NotNull(detachedApplication);
+            var reviewedApplicationStatus = await recruitmentLookupRepository.GetPositionApplicationStatusAsync(
+                ApplicationStatusCatalog.Reviewed,
+                cancellationToken);
+            Assert.NotNull(reviewedApplicationStatus);
+            detachedApplication.ChangeStatus(reviewedApplicationStatus);
+            await positionApplicationRepository.UpdateAsync(detachedApplication, cancellationToken);
+            context.ChangeTracker.Clear();
+            var verifiedApplication = await positionApplicationRepository.GetByIdReadOnlyAsync(
+                positionApplication.Id,
+                cancellationToken);
+            Assert.NotNull(verifiedApplication);
+            Assert.Equal(ApplicationStatusCatalog.Reviewed, verifiedApplication.Status.Name);
 
             var relatedEmployee = new Employee("Alex Doe", new DateTime(1991, 6, 15), new DateTime(2024, 2, 1));
             var department = new Department("Engineering", "Builds products");

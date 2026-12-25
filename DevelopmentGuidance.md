@@ -46,3 +46,18 @@
 - When a change affects related projects, bump those projects together with
   `./scripts/version.sh bump <project>...` (`--minor` for compatible feature changes, `--major` for
   breaking changes, default increments `build`). Commit both generated version files with the change.
+
+## Recruitment (positions, replies, and job requests)
+
+- Domain entities: `PositionQuestion`, `PositionApplication`, `PositionApplicationAnswer`, `PositionApplicationStatus`,
+  `JobRequest`, and `JobRequestStatus`; all are mapped in `AppDbContext` and seeded lookup statuses come from
+  `ApplicationStatusCatalog` and `JobRequestStatusCatalog` (no enums persisted).
+- A position can have zero or more ordered reply questions (`Prompt`, `DisplayOrder`, `IsRequired`). Candidates answer
+  them on the position reply form; each stored answer snapshots `QuestionPrompt` so editing questions later does not
+  alter historical replies.
+- Candidate CVs are parsed by `ICvParser` (`CvParser`) for PDF, DOCX, TXT, MD, and CSV files (max 5 MB) to pre-fill
+  name, email, and phone. Parsed extraction reuses the `applications.write` permission.
+- Managers create job requests to HR (`jobrequests.write`); HR/Admin approve or reject submitted requests
+  (`jobrequests.execute`). Replies are reviewed with `applications.read` / `applications.execute`.
+- All recruitment commands/queries live in `HRManager.Application/Positions`, `Recruitment`, and `JobRequests`, with
+  persistence in `HRManager.Infrastructure` and UI routes in `HRManager.WebUI`.

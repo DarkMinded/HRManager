@@ -1,0 +1,68 @@
+@page "/job-requests/new"
+@attribute [Authorize(Policy = PermissionCatalog.JobRequestsWrite)]
+@rendermode InteractiveServer
+@inject IMediator Mediator
+@inject NavigationManager NavigationManager
+
+<PageTitle>New job request</PageTitle>
+
+<h1>New job request</h1>
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">
+            @foreach (var error in _errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+<EditForm Model="_model" OnSubmit="CreateAsync">
+    <div class="mb-3">
+        <label class="form-label" for="title">Title</label>
+        <InputText id="title" class="form-control" @bind-Value="_model.Title" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <InputText id="description" class="form-control" @bind-Value="_model.Description" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="justification">Justification</label>
+        <InputText id="justification" class="form-control" @bind-Value="_model.Justification" />
+    </div>
+    <button id="submit-job-request" type="submit" class="btn btn-primary">Submit to HR</button>
+    <a href="/job-requests" class="btn btn-secondary">Cancel</a>
+</EditForm>
+
+@code {
+    private readonly JobRequestModel _model = new();
+    private readonly List<string> _errors = [];
+
+    private async Task CreateAsync(EditContext _)
+    {
+        _errors.Clear();
+        var result = await Mediator.Send(new CreateJobRequestCommand
+        {
+            Title = _model.Title,
+            Description = _model.Description,
+            Justification = _model.Justification
+        });
+        if (!result.IsSuccess)
+        {
+            _errors.AddRange(result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        NavigationManager.NavigateTo("/job-requests");
+    }
+
+    private sealed class JobRequestModel
+    {
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Justification { get; set; } = string.Empty;
+    }
+}

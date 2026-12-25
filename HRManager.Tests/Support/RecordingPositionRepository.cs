@@ -6,6 +6,7 @@ namespace HRManager.Tests.Support;
 internal sealed class RecordingPositionRepository : IPositionRepository
 {
     public List<Position> Items { get; } = [];
+    public List<PositionQuestion> Questions { get; } = [];
 
     public Task<Position?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.FirstOrDefault(position => position.Id == id && !position.IsDeleted));
@@ -34,6 +35,28 @@ internal sealed class RecordingPositionRepository : IPositionRepository
             .ThenBy(position => position.Name)
             .ToList();
         return Task.FromResult(deleted);
+    }
+
+    public Task<IReadOnlyList<PositionQuestion>> GetQuestionsAsync(
+        Guid positionId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<PositionQuestion> items = Questions
+            .Where(question => question.PositionId == positionId && !question.IsDeleted)
+            .OrderBy(question => question.DisplayOrder)
+            .ToList();
+        return Task.FromResult(items);
+    }
+
+    public Task ReplaceQuestionsAsync(
+        Guid positionId,
+        IReadOnlyList<PositionQuestion> questions,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var existing in Questions.Where(question => question.PositionId == positionId && !question.IsDeleted))
+            existing.SoftDelete(DateTime.UtcNow);
+        Questions.AddRange(questions);
+        return Task.CompletedTask;
     }
 
     public Task AddAsync(Position position, CancellationToken cancellationToken = default)

@@ -54,6 +54,36 @@ public class PositionRepository : IPositionRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<PositionQuestion>> GetQuestionsAsync(
+        Guid positionId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.PositionQuestions
+            .AsNoTracking()
+            .Where(question => question.PositionId == positionId)
+            .OrderBy(question => question.DisplayOrder)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task ReplaceQuestionsAsync(
+        Guid positionId,
+        IReadOnlyList<PositionQuestion> questions,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await _context.PositionQuestions
+            .Where(question => question.PositionId == positionId)
+            .ToListAsync(cancellationToken);
+        _context.PositionQuestions.RemoveRange(existing);
+        foreach (var question in questions)
+        {
+            if (question.PositionId != positionId)
+                throw new InvalidOperationException("Question does not belong to the position.");
+            await _context.PositionQuestions.AddAsync(question, cancellationToken);
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Position position, CancellationToken cancellationToken = default)
     {
         await _context.Positions.AddAsync(position, cancellationToken);

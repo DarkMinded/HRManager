@@ -20,6 +20,7 @@ public static class DependencyInjection
         });
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<Recruitment.ICvParser, Recruitment.CvParser>();
         return services;
     }
 }

@@ -51,6 +51,7 @@ else
                     <td>@position.HierarchicalLevel</td>
                     <td>
                         <a class="btn btn-sm btn-outline-primary" href="/positions/@position.Id/edit">Edit</a>
+                        <a class="btn btn-sm btn-outline-success" href="/positions/@position.Id/apply">Apply</a>
                         <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(position.Id)">Delete</button>
                     </td>
                 </tr>

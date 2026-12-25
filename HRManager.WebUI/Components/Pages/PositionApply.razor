@@ -1,0 +1,209 @@
+@page "/positions/{Id:guid}/apply"
+@attribute [Authorize(Policy = PermissionCatalog.ApplicationsWrite)]
+@rendermode InteractiveServer
+@inject IMediator Mediator
+
+<PageTitle>Apply for position</PageTitle>
+
+<h1>Apply for position</h1>
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">
+            @foreach (var error in _errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_submitted)
+{
+    <div class="alert alert-success" role="status">Application submitted.</div>
+    <a href="/positions" class="btn btn-secondary">Back to positions</a>
+}
+else if (!_loaded)
+{
+    <p>Loading position...</p>
+}
+else if (_notFound)
+{
+    <div class="alert alert-warning">Position not found.</div>
+    <a href="/positions" class="btn btn-secondary">Back to positions</a>
+}
+else if (_form is not null)
+{
+    <h2>@_form.PositionName</h2>
+    <p>@_form.Description</p>
+
+    @if (_cvMessage is not null)
+    {
+        <div class="alert alert-info" role="status">@_cvMessage</div>
+    }
+
+    <EditForm Model="_model" OnSubmit="SubmitAsync">
+        <div class="mb-3">
+            <label class="form-label" for="cv-file">CV file (PDF, DOCX, TXT, MD, CSV)</label>
+            <InputFile id="cv-file" class="form-control" accept=".pdf,.docx,.txt,.md,.csv" OnChange="LoadCvAsync" />
+            <div class="form-text">Upload a CV to fill your candidate data automatically. Review the fields before submitting.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="candidate-name">Name</label>
+            <InputText id="candidate-name" class="form-control" @bind-Value="_model.CandidateName" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="candidate-email">Email</label>
+            <InputText id="candidate-email" class="form-control" @bind-Value="_model.Email" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="candidate-phone">Phone</label>
+            <InputText id="candidate-phone" class="form-control" @bind-Value="_model.Phone" />
+        </div>
+
+        @if (_answers.Count > 0)
+        {
+            <h3 class="h5">Position questions</h3>
+            @foreach (var answer in _answers)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="answer-@answer.QuestionId">
+                        @answer.Prompt
+                        @if (answer.IsRequired)
+                        {
+                            <span class="text-danger">*</span>
+                        }
+                    </label>
+                    <textarea id="answer-@answer.QuestionId"
+                              class="form-control"
+                              rows="2"
+                              value="@answer.AnswerText"
+                              @onchange="e => answer.AnswerText = e.Value?.ToString() ?? string.Empty"></textarea>
+                </div>
+            }
+        }
+
+        <button id="submit-application" type="submit" class="btn btn-primary">Submit reply</button>
+        <a href="/positions" class="btn btn-secondary">Cancel</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private readonly ApplicationModel _model = new();
+    private readonly List<AnswerModel> _answers = [];
+    private readonly List<string> _errors = [];
+    private PositionApplicationFormDto? _form;
+    private string? _cvFileName;
+    private string? _cvText;
+    private string? _cvMessage;
+    private bool _loaded;
+    private bool _notFound;
+    private bool _submitted;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Mediator.Send(new GetPositionApplicationFormQuery { PositionId = Id });
+        _loaded = true;
+        if (!result.IsSuccess)
+        {
+            if (result.Errors.Any(error => error.Type == ResultErrorType.NotFound))
+                _notFound = true;
+            else
+                _errors.AddRange(result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _form = result.Value;
+        _answers.AddRange(_form!.Questions.Select(question => new AnswerModel
+        {
+            QuestionId = question.Id,
+            Prompt = question.Prompt,
+            IsRequired = question.IsRequired
+        }));
+    }
+
+    private async Task LoadCvAsync(InputFileChangeEventArgs e)
+    {
+        _errors.Clear();
+        _cvMessage = null;
+        var file = e.File;
+        if (file.Size > 5 * 1024 * 1024)
+        {
+            _errors.Add("CV file must be 5 MB or smaller.");
+            return;
+        }
+
+        await using var stream = file.OpenReadStream(5 * 1024 * 1024);
+        using var memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        var result = await Mediator.Send(new ExtractCvDataQuery
+        {
+            FileName = file.Name,
+            Content = memory.ToArray()
+        });
+        if (!result.IsSuccess)
+        {
+            _errors.AddRange(result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        var data = result.Value!;
+        if (!string.IsNullOrWhiteSpace(data.CandidateName))
+            _model.CandidateName = data.CandidateName;
+        if (!string.IsNullOrWhiteSpace(data.Email))
+            _model.Email = data.Email;
+        if (!string.IsNullOrWhiteSpace(data.Phone))
+            _model.Phone = data.Phone;
+        _cvFileName = file.Name;
+        _cvText = data.CvText;
+        _cvMessage = "CV data loaded. Review the fields before submitting.";
+    }
+
+    private async Task SubmitAsync(EditContext _)
+    {
+        _errors.Clear();
+        var result = await Mediator.Send(new SubmitPositionApplicationCommand
+        {
+            PositionId = Id,
+            CandidateName = _model.CandidateName,
+            Email = _model.Email,
+            Phone = _model.Phone,
+            CvFileName = _cvFileName,
+            CvText = _cvText,
+            Answers = _answers
+                .Where(answer => !string.IsNullOrWhiteSpace(answer.AnswerText))
+                .Select(answer => new PositionApplicationAnswerInput
+                {
+                    QuestionId = answer.QuestionId,
+                    AnswerText = answer.AnswerText
+                })
+                .ToList()
+        });
+        if (!result.IsSuccess)
+        {
+            _errors.AddRange(result.Errors.Select(error => error.Message));
+            return;
+        }
+
+        _submitted = true;
+    }
+
+    private sealed class ApplicationModel
+    {
+        public string CandidateName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+    }
+
+    private sealed class AnswerModel
+    {
+        public Guid QuestionId { get; init; }
+        public string Prompt { get; init; } = string.Empty;
+        public bool IsRequired { get; init; }
+        public string AnswerText { get; set; } = string.Empty;
+    }
+}
