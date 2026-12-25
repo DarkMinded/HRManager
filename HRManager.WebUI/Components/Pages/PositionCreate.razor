@@ -6,6 +6,8 @@
 
 <PageTitle>New position</PageTitle>
 
+<div class="themed-page theme-teal">
+
 <h1>New position</h1>
 
 @if (_errors.Count > 0)
@@ -36,6 +38,8 @@
     <button type="submit" class="btn btn-primary">Create</button>
     <a href="/positions" class="btn btn-secondary">Cancel</a>
 </EditForm>
+
+</div>
 
 @code {
     private readonly PositionModel _model = new();

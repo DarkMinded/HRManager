@@ -37,11 +37,52 @@ h1:focus {
     text-align: start;
 }
 
+.theme-blue   { --theme-color: #1d4ed8; --theme-bg: #dbe7ff; }
+.theme-green  { --theme-color: #15803d; --theme-bg: #dcf5e5; }
+.theme-purple { --theme-color: #6d28d9; --theme-bg: #ede4ff; }
+.theme-cyan   { --theme-color: #0e7490; --theme-bg: #d9f2f7; }
+.theme-teal   { --theme-color: #0f766e; --theme-bg: #d8f3ef; }
+.theme-rose   { --theme-color: #be123c; --theme-bg: #fde2e8; }
+.theme-amber  { --theme-color: #b45309; --theme-bg: #fdf0d5; }
+.theme-orange { --theme-color: #c2410c; --theme-bg: #fee8da; }
+.theme-indigo { --theme-color: #4338ca; --theme-bg: #e2e0fb; }
+.theme-sky    { --theme-color: #0369a1; --theme-bg: #dceffb; }
+.theme-pink   { --theme-color: #a21caf; --theme-bg: #f8e0fb; }
+.theme-slate  { --theme-color: #475569; --theme-bg: #e5e9f0; }
+
 .dashboard-card {
+    background-color: var(--theme-color, #1d4ed8);
+    border-color: var(--theme-color, #1d4ed8);
+    color: #fff;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-.dashboard-card:hover {
+.dashboard-card .card-title {
+    color: #fff;
+}
+
+.dashboard-card .card-text {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.dashboard-card .btn {
+    background-color: #fff;
+    border-color: #fff;
+    color: var(--theme-color, #1d4ed8);
+    font-weight: 600;
+}
+
+.dashboard-card:hover,
+.dashboard-card:focus-visible {
     transform: translateY(-2px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.18);
+}
+
+.themed-page {
+    background-color: var(--theme-bg, #eef2ff);
+    box-shadow: 0 0 0 100vmax var(--theme-bg, #eef2ff);
+    clip-path: inset(0 -100vmax);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    min-height: calc(100vh - 8rem);
 }

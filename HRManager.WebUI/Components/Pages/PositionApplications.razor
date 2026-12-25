@@ -5,6 +5,8 @@
 
 <PageTitle>Applications</PageTitle>
 
+<div class="themed-page theme-indigo">
+
 <h1>Candidate replies</h1>
 
 @if (_error is not null)
@@ -77,6 +79,8 @@ else
         </div>
     }
 }
+
+</div>
 
 @code {
     private IReadOnlyList<PositionApplicationDto>? _applications;

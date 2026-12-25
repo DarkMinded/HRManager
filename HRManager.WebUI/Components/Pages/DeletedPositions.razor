@@ -5,6 +5,8 @@
 
 <PageTitle>Deleted positions</PageTitle>
 
+<div class="themed-page theme-rose">
+
 <h1>Deleted positions</h1>
 
 @if (_error is not null)
@@ -48,6 +50,8 @@ else
 }
 
 <a href="/positions" class="btn btn-secondary">Back to positions</a>
+
+</div>
 
 @code {
     private IReadOnlyList<PositionDto>? _items;

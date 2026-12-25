@@ -40,7 +40,7 @@
       }
     },
     "HRManager.Tests": {
-      "version": "1.2.0",
+      "version": "1.3.0",
       "compatibility": {
         "HRManager.API": "1.0.0",
         "HRManager.Application": "1.2.0",
@@ -48,7 +48,7 @@
         "HRManager.Infrastructure": "1.2.0",
         "HRManager.Infrastructure.Postgres": "1.1.0",
         "HRManager.Infrastructure.SqlServer": "1.1.0",
-        "HRManager.WebUI": "1.2.0"
+        "HRManager.WebUI": "1.3.0"
       }
     },
     "HRManager.UI": {
@@ -56,7 +56,7 @@
       "compatibility": {}
     },
     "HRManager.WebUI": {
-      "version": "1.2.0",
+      "version": "1.3.0",
       "compatibility": {
         "HRManager.Application": "1.2.0",
         "HRManager.Domain": "1.1.0",

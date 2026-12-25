@@ -5,6 +5,8 @@
 
 <PageTitle>Admin</PageTitle>
 
+<div class="themed-page theme-purple">
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Admin stuff</h1>
     <a href="/" class="btn btn-sm btn-outline-secondary">Back to dashboard</a>
@@ -26,6 +28,7 @@
         <div class="row g-3">
             <div class="col-md-4">
                 <DashboardCard Id="permissions-card"
+                               Theme="slate"
                                Title="Permission management"
                                Description="Manage groups, permission templates, and user group membership."
                                Href="/permissions" />
@@ -33,6 +36,8 @@
         </div>
     }
 }
+
+</div>
 
 @code {
     private CurrentUserAccessDto? _access;

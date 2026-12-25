@@ -41,6 +41,7 @@ public class WebUIComponentTests
         cut.WaitForAssertion(() => Assert.Contains("Developer", cut.Markup));
         Assert.Contains("Builds software", cut.Markup);
         Assert.Contains("Page 1 of 1", cut.Markup);
+        Assert.Contains("themed-page theme-cyan", cut.Markup);
 
         cut.Find("button.btn-outline-danger").Click();
         cut.WaitForAssertion(() => Assert.Contains($"Permission '{PermissionCatalog.PositionsExecute}' is required.", cut.Markup));

@@ -29,6 +29,7 @@ public class RecruitmentComponentTests
 
         var cut = context.Render<PositionEdit>(parameters => parameters.Add(component => component.Id, position.Id));
         cut.WaitForAssertion(() => Assert.Contains("Existing question", cut.Markup));
+        Assert.Contains("themed-page theme-teal", cut.Markup);
         Assert.Contains("Reply questions", cut.Markup);
 
         cut.Find("#add-question").Click();
@@ -63,6 +64,7 @@ public class RecruitmentComponentTests
         var cut = context.Render<JobRequestCreate>();
         cut.Find("#submit-job-request").Click();
         cut.WaitForAssertion(() => Assert.Contains("Job request title is required.", cut.Markup));
+        Assert.Contains("themed-page theme-orange", cut.Markup);
         Assert.Empty(host.JobRequests.Items);
 
         cut.Find("#title").Change("Developer");
@@ -94,6 +96,7 @@ public class RecruitmentComponentTests
 
         var cut = context.Render<JobRequests>();
         cut.WaitForAssertion(() => Assert.Contains("Developer", cut.Markup));
+        Assert.Contains("themed-page theme-amber", cut.Markup);
         Assert.Contains("Designer", cut.Markup);
 
         cut.Find($"#approve-job-request-{first.Id}").Click();
@@ -146,6 +149,7 @@ public class RecruitmentComponentTests
 
         var cut = context.Render<PositionApplications>();
         cut.WaitForAssertion(() => Assert.Contains("Jane Doe", cut.Markup));
+        Assert.Contains("themed-page theme-indigo", cut.Markup);
         Assert.Contains("jane@example.com", cut.Markup);
         Assert.Contains("+351 912 345 678", cut.Markup);
         Assert.Contains("jane.pdf", cut.Markup);

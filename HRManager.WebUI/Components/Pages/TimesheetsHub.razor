@@ -5,6 +5,8 @@
 
 <PageTitle>Timesheets</PageTitle>
 
+<div class="themed-page theme-green">
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Timesheets</h1>
     <a href="/" class="btn btn-sm btn-outline-secondary">Back to dashboard</a>
@@ -22,6 +24,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="my-timesheet-card"
+                               Theme="sky"
                                Title="My timesheet"
                                Description="Track, edit, and submit your weekly hours."
                                Href="/timesheets" />
@@ -31,6 +34,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="review-timesheets-card"
+                               Theme="pink"
                                Title="Review timesheets"
                                Description="Approve or reject submitted timesheets."
                                Href="/timesheets/review" />
@@ -43,6 +47,8 @@
         <p>No timesheet options are available for your account.</p>
     }
 }
+
+</div>
 
 @code {
     private CurrentUserAccessDto? _access;

@@ -35,11 +35,17 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
             await page.Locator("#job-offers-card").WaitForAsync();
             await page.Locator("#timesheets-card").WaitForAsync();
             await page.Locator("#admin-card").WaitForAsync();
+            Assert.Contains("theme-blue", await page.Locator("#job-offers-card").GetAttributeAsync("class"));
+            Assert.Contains("theme-green", await page.Locator("#timesheets-card").GetAttributeAsync("class"));
+            Assert.Contains("theme-purple", await page.Locator("#admin-card").GetAttributeAsync("class"));
             await page.ClickAsync("#job-offers-card");
             await WaitForPathAsync(page, "/job-offers");
+            await page.Locator(".themed-page.theme-blue").WaitForAsync();
             await page.Locator("#positions-card").WaitForAsync();
+            Assert.Contains("theme-cyan", await page.Locator("#positions-card").GetAttributeAsync("class"));
             await page.ClickAsync("#positions-card");
             await WaitForPathAsync(page, "/positions");
+            await page.Locator(".themed-page.theme-cyan").WaitForAsync();
             await page.GetByText("No positions found.").WaitForAsync();
 
             await page.ClickAsync("a.btn-primary[href='/positions/new']");

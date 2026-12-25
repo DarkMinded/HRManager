@@ -5,6 +5,8 @@
 
 <PageTitle>Apply for position</PageTitle>
 
+<div class="themed-page theme-cyan">
+
 <h1>Apply for position</h1>
 
 @if (_errors.Count > 0)
@@ -88,6 +90,8 @@ else if (_form is not null)
         <a href="/positions" class="btn btn-secondary">Cancel</a>
     </EditForm>
 }
+
+</div>
 
 @code {
     [Parameter]

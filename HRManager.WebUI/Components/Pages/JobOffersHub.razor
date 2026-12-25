@@ -5,6 +5,8 @@
 
 <PageTitle>Job offers</PageTitle>
 
+<div class="themed-page theme-blue">
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Job offers</h1>
     <a href="/" class="btn btn-sm btn-outline-secondary">Back to dashboard</a>
@@ -22,6 +24,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="positions-card"
+                               Theme="cyan"
                                Title="Positions"
                                Description="Browse positions and apply to open roles."
                                Href="/positions" />
@@ -31,6 +34,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="new-position-card"
+                               Theme="teal"
                                Title="New position"
                                Description="Create a position and configure its reply questions."
                                Href="/positions/new" />
@@ -40,6 +44,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="deleted-positions-card"
+                               Theme="rose"
                                Title="Deleted positions"
                                Description="Review and restore deleted positions."
                                Href="/positions/deleted" />
@@ -49,6 +54,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="job-requests-card"
+                               Theme="amber"
                                Title="Job requests"
                                Description="See hiring requests sent to HR and their status."
                                Href="/job-requests" />
@@ -58,6 +64,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="new-job-request-card"
+                               Theme="orange"
                                Title="New job request"
                                Description="Ask HR to open a new role."
                                Href="/job-requests/new" />
@@ -67,6 +74,7 @@
         {
             <div class="col-md-4">
                 <DashboardCard Id="applications-card"
+                               Theme="indigo"
                                Title="Candidate replies"
                                Description="Review applications, CVs, and quiz answers."
                                Href="/applications" />
@@ -79,6 +87,8 @@
         <p>No job offer options are available for your account.</p>
     }
 }
+
+</div>
 
 @code {
     private CurrentUserAccessDto? _access;

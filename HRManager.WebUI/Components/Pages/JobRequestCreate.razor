@@ -6,6 +6,8 @@
 
 <PageTitle>New job request</PageTitle>
 
+<div class="themed-page theme-orange">
+
 <h1>New job request</h1>
 
 @if (_errors.Count > 0)
@@ -36,6 +38,8 @@
     <button id="submit-job-request" type="submit" class="btn btn-primary">Submit to HR</button>
     <a href="/job-requests" class="btn btn-secondary">Cancel</a>
 </EditForm>
+
+</div>
 
 @code {
     private readonly JobRequestModel _model = new();

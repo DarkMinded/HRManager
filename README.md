@@ -64,7 +64,7 @@ After sign-in the portal lands on `/` and shows card-based navigation filtered b
 - **Timesheets** (`/timesheets-hub`): my timesheet and review timesheets cards as permitted.
 - **Admin stuff** (`/admin`): admin-group-only cards, currently permission management.
 
-Each card opens its page, and the hub pages show only the options allowed for that user.
+Each card opens its page, and the hub pages show only the options allowed for that user. Cards are colour-coded per option, and each destination page uses the same colour as the card that opened it.
 
 ## Positions, replies, and job requests
 

@@ -22,6 +22,9 @@ public class DashboardComponentTests
             Assert.Contains("job-offers-card", adminHome.Markup);
             Assert.Contains("timesheets-card", adminHome.Markup);
             Assert.Contains("admin-card", adminHome.Markup);
+            Assert.Contains("dashboard-card theme-blue", adminHome.Markup);
+            Assert.Contains("dashboard-card theme-green", adminHome.Markup);
+            Assert.Contains("dashboard-card theme-purple", adminHome.Markup);
             Assert.Contains("/job-offers", adminHome.Markup);
             Assert.Contains("/timesheets-hub", adminHome.Markup);
             Assert.Contains("/admin", adminHome.Markup);
@@ -99,12 +102,19 @@ public class DashboardComponentTests
         var adminHub = adminContext.Render<JobOffersHub>();
         adminHub.WaitForAssertion(() =>
         {
+            Assert.Contains("themed-page theme-blue", adminHub.Markup);
             Assert.Contains("positions-card", adminHub.Markup);
             Assert.Contains("new-position-card", adminHub.Markup);
             Assert.Contains("deleted-positions-card", adminHub.Markup);
             Assert.Contains("job-requests-card", adminHub.Markup);
             Assert.Contains("new-job-request-card", adminHub.Markup);
             Assert.Contains("applications-card", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-cyan", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-teal", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-rose", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-amber", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-orange", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-indigo", adminHub.Markup);
             Assert.Contains("/positions/deleted", adminHub.Markup);
             Assert.Contains("/job-requests/new", adminHub.Markup);
             Assert.Contains("Back to dashboard", adminHub.Markup);
@@ -162,8 +172,11 @@ public class DashboardComponentTests
         var adminHub = adminContext.Render<TimesheetsHub>();
         adminHub.WaitForAssertion(() =>
         {
+            Assert.Contains("themed-page theme-green", adminHub.Markup);
             Assert.Contains("my-timesheet-card", adminHub.Markup);
             Assert.Contains("review-timesheets-card", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-sky", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-pink", adminHub.Markup);
             Assert.Contains("/timesheets/review", adminHub.Markup);
         });
 
@@ -215,7 +228,9 @@ public class DashboardComponentTests
         var adminHub = adminContext.Render<AdminHub>();
         adminHub.WaitForAssertion(() =>
         {
+            Assert.Contains("themed-page theme-purple", adminHub.Markup);
             Assert.Contains("permissions-card", adminHub.Markup);
+            Assert.Contains("dashboard-card theme-slate", adminHub.Markup);
             Assert.Contains("/permissions", adminHub.Markup);
             Assert.Contains("Back to dashboard", adminHub.Markup);
         });

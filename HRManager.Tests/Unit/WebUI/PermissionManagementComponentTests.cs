@@ -33,6 +33,7 @@ public class PermissionManagementComponentTests
         var cut = context.Render<PermissionManagement>();
         cut.WaitForAssertion(() =>
         {
+            Assert.Contains("themed-page theme-slate", cut.Markup);
             Assert.Contains("Permission management", cut.Markup);
             Assert.Contains("Groups are permission templates", cut.Markup);
             Assert.Contains("admin@example.com", cut.Markup);

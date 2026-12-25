@@ -6,6 +6,8 @@
 
 <PageTitle>Edit position</PageTitle>
 
+<div class="themed-page theme-teal">
+
 <h1>Edit position</h1>
 
 @if (_errors.Count > 0)
@@ -106,6 +108,8 @@ else
     <button type="button" id="add-question" class="btn btn-outline-secondary" @onclick="AddQuestion">Add question</button>
     <button type="button" id="save-questions" class="btn btn-primary" @onclick="SaveQuestionsAsync">Save questions</button>
 }
+
+</div>
 
 @code {
     [Parameter]
