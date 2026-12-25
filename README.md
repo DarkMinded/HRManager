@@ -56,6 +56,21 @@ Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__Ad
 - Signed-in users with `accounts.read` can export their personal data as JSON from `/account/privacy`; `accounts.execute` allows self-service erasure. Both actions are permission-checked and audited, and default role permissions include account self-management for all roles including `Prospect`.
 - Registration and external sign-in do not rely on external identity alone; the password setup step is mandatory before access is granted.
 
+## Project versions and compatibility
+
+Each `HRManager.*` project is versioned as `major.minor.build` in
+[`versioning/versions.json`](versioning/versions.json), which also records the exact compatible
+versions of its directly referenced projects. Assembly metadata is generated from
+[`versioning/versions.props`](versioning/versions.props).
+
+```bash
+./scripts/version.sh show
+./scripts/version.sh bump HRManager.Domain HRManager.Application
+./scripts/version.sh check
+```
+
+See [`versioning/README.md`](versioning/README.md) for the workflow.
+
 ## Build notes
 
 Package versions for all non-MAUI projects are managed centrally in `Directory.Packages.props`, with transitive

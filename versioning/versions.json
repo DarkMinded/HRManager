@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "projects": {
+    "HRManager.API": {
+      "version": "1.0.0",
+      "compatibility": {
+        "HRManager.Application": "1.0.0",
+        "HRManager.Infrastructure": "1.0.0",
+        "HRManager.Infrastructure.Postgres": "1.0.0",
+        "HRManager.Infrastructure.SqlServer": "1.0.0"
+      }
+    },
+    "HRManager.Application": {
+      "version": "1.0.0",
+      "compatibility": {
+        "HRManager.Domain": "1.0.0"
+      }
+    },
+    "HRManager.Domain": {
+      "version": "1.0.0",
+      "compatibility": {}
+    },
+    "HRManager.Infrastructure": {
+      "version": "1.0.0",
+      "compatibility": {
+        "HRManager.Application": "1.0.0",
+        "HRManager.Domain": "1.0.0"
+      }
+    },
+    "HRManager.Infrastructure.Postgres": {
+      "version": "1.0.0",
+      "compatibility": {
+        "HRManager.Infrastructure": "1.0.0"
+      }
+    },
+    "HRManager.Infrastructure.SqlServer": {
+      "version": "1.0.0",
+      "compatibility": {
+        "HRManager.Infrastructure": "1.0.0"
+      }
+    },
+    "HRManager.Tests": {
+      "version": "1.0.1",
+      "compatibility": {
+        "HRManager.API": "1.0.0",
+        "HRManager.Application": "1.0.0",
+        "HRManager.Domain": "1.0.0",
+        "HRManager.Infrastructure": "1.0.0",
+        "HRManager.Infrastructure.Postgres": "1.0.0",
+        "HRManager.Infrastructure.SqlServer": "1.0.0",
+        "HRManager.WebUI": "1.0.0"
+      }
+    },
+    "HRManager.UI": {
+      "version": "1.0.1",
+      "compatibility": {}
+    },
+    "HRManager.WebUI": {
+      "version": "1.0.0",
+      "compatibility": {
+        "HRManager.Application": "1.0.0",
+        "HRManager.Domain": "1.0.0",
+        "HRManager.Infrastructure": "1.0.0"
+      }
+    }
+  }
+}

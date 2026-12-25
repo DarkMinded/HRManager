@@ -35,3 +35,14 @@
   or profile payloads.
 - PostgreSQL is the default deployment provider; SQL Server is supported through `Database:Provider=SqlServer`.
 - Repository methods accept and forward `CancellationToken`. Read-only queries use `AsNoTracking()` (list queries return `IReadOnlyList<T>`); tracked lookups are reserved for commands that mutate an entity.
+
+## Versioning and compatibility
+
+- Every `HRManager.*` project carries a `major.minor.build` version in `versioning/versions.json`;
+  `versioning/versions.props` is generated from it and imported by `Directory.Build.props`.
+- `compatibility` in `versioning/versions.json` maps each project to the exact versions of its direct
+  project references that it is built and tested against. `HRManager.Tests` enforces that the manifest
+  covers every project, matches project references, and matches assembly metadata.
+- When a change affects related projects, bump those projects together with
+  `./scripts/version.sh bump <project>...` (`--minor` for compatible feature changes, `--major` for
+  breaking changes, default increments `build`). Commit both generated version files with the change.

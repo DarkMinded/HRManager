@@ -6,6 +6,7 @@ WORKDIR /src
 
 # Restore only what the API needs (shared build settings first)
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
+COPY versioning/versions.props versioning/
 COPY HRManager.Domain/HRManager.Domain.csproj HRManager.Domain/
 COPY HRManager.Application/HRManager.Application.csproj HRManager.Application/
 COPY HRManager.Infrastructure/HRManager.Infrastructure.csproj HRManager.Infrastructure/

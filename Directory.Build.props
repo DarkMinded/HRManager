@@ -20,4 +20,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <Import Project="$(MSBuildThisFileDirectory)versioning/versions.props" />
+
 </Project>
