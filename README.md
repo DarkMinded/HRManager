@@ -56,6 +56,22 @@ Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__Ad
 - Signed-in users with `accounts.read` can export their personal data as JSON from `/account/privacy`; `accounts.execute` allows self-service erasure. Both actions are permission-checked and audited, and default role permissions include account self-management for all roles including `Prospect`.
 - Registration and external sign-in do not rely on external identity alone; the password setup step is mandatory before access is granted.
 
+## Test accounts
+
+In `Development` and `Test` environments (`Seed:TestUsers=true` in the matching `appsettings.*.json`),
+the API seeds one account per profile and the portal lists their credentials on the `/login` front page.
+Set `Seed:TestUsers=false` (or keep the default `Production` environment) to disable both seeding and the
+credentials panel.
+
+| Profile | Email | Password |
+|---------|-------|----------|
+| Admin | `test.admin@hrmanager.local` | `TestAdmin123!` |
+| HR | `test.hr@hrmanager.local` | `TestHr123!` |
+| Legal | `test.legal@hrmanager.local` | `TestLegal123!` |
+| Manager | `test.manager@hrmanager.local` | `TestManager123!` |
+| Employee | `test.employee@hrmanager.local` | `TestEmployee123!` |
+| Prospect | `test.prospect@hrmanager.local` | `TestProspect123!` |
+
 ## Portal dashboard
 
 After sign-in the portal lands on `/` and shows card-based navigation filtered by the signed-in user's permissions and groups:

@@ -34,6 +34,7 @@
   Keep personal data minimised: store only the external provider name and subject identifier, not external tokens
   or profile payloads.
 - PostgreSQL is the default deployment provider; SQL Server is supported through `Database:Provider=SqlServer`.
+- Development and Test environments may seed one test user per profile when `Seed:TestUsers=true` and show their credentials on `/login`; Production keeps this disabled. Test accounts use the same persisted Identity users/roles as normal accounts.
 - Repository methods accept and forward `CancellationToken`. Read-only queries use `AsNoTracking()` (list queries return `IReadOnlyList<T>`); tracked lookups are reserved for commands that mutate an entity.
 
 ## Versioning and compatibility

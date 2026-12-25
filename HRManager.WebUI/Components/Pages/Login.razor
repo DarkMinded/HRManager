@@ -2,6 +2,7 @@
 @attribute [AllowAnonymous]
 @inject IPortalAuthentication Authentication
 @inject NavigationManager NavigationManager
+@inject TestAccountDirectory TestAccounts
 
 <PageTitle>Sign in</PageTitle>
 
@@ -32,6 +33,36 @@
             <a class="btn btn-outline-secondary btn-sm" href="/auth/external/google/login">Sign in with Google</a>
             <a class="btn btn-outline-secondary btn-sm" href="/auth/external/openidconnect/login">Sign in with OpenID Connect</a>
         </div>
+        @if (TestAccounts.IsEnabled && TestAccounts.Accounts.Count > 0)
+        {
+            <div id="test-accounts" class="card mt-4">
+                <div class="card-header">Test accounts</div>
+                <div class="card-body">
+                    <p class="small text-muted">Use these accounts to test each portal profile.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Profile</th>
+                                    <th>Email</th>
+                                    <th>Password</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var account in TestAccounts.Accounts)
+                                {
+                                    <tr class="test-account" data-role="@account.Role">
+                                        <td>@account.Role</td>
+                                        <td><code>@account.Email</code></td>
+                                        <td><code>@account.Password</code></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </div>
 

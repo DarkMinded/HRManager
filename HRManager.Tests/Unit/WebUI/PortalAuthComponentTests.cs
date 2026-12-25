@@ -2,10 +2,12 @@ using Bunit;
 using HRManager.Application.Auth;
 using HRManager.Application.Common;
 using HRManager.Application.Security;
+using HRManager.Infrastructure.Identity;
 using HRManager.Tests.Support;
 using HRManager.WebUI.Components.Pages;
 using HRManager.WebUI.Identity;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HRManager.Tests.Unit.WebUI;
@@ -22,6 +24,7 @@ public class PortalAuthComponentTests
         };
         using var context = new BunitContext();
         context.Services.AddSingleton<IPortalAuthentication>(authentication);
+        context.Services.AddSingleton(CreateTestAccounts(enabled: false));
 
         var cut = context.Render<Login>();
         cut.Find("button[type=submit]").Click();
@@ -40,6 +43,7 @@ public class PortalAuthComponentTests
         var authentication = new FakePortalAuthentication { Result = Result.Success() };
         using var context = new BunitContext();
         context.Services.AddSingleton<IPortalAuthentication>(authentication);
+        context.Services.AddSingleton(CreateTestAccounts(enabled: false));
         var navigation = context.Services.GetRequiredService<NavigationManager>();
 
         navigation.NavigateTo("/login?returnUrl=%2Fpositions%2Fdeleted");
@@ -63,6 +67,7 @@ public class PortalAuthComponentTests
         var authentication = new FakePortalAuthentication();
         using var context = new BunitContext();
         context.Services.AddSingleton<IPortalAuthentication>(authentication);
+        context.Services.AddSingleton(CreateTestAccounts(enabled: false));
         var navigation = context.Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("/login?error=External+sign-in+failed.");
 
@@ -71,6 +76,49 @@ public class PortalAuthComponentTests
         Assert.Contains("/register", cut.Markup);
         Assert.Contains("/auth/external/google/login", cut.Markup);
         Assert.Contains("/auth/external/openidconnect/login", cut.Markup);
+    }
+
+    [Fact]
+    public void LoginShowsTestAccountCredentialsOnlyWhenEnabled()
+    {
+        var authentication = new FakePortalAuthentication();
+        using (var context = new BunitContext())
+        {
+            context.Services.AddSingleton<IPortalAuthentication>(authentication);
+            context.Services.AddSingleton(CreateTestAccounts(enabled: true));
+
+            var cut = context.Render<Login>();
+
+            Assert.Contains("id=\"test-accounts\"", cut.Markup);
+            foreach (var account in TestUserCatalog.Accounts)
+            {
+                Assert.Contains(account.Role, cut.Markup);
+                Assert.Contains(account.Email, cut.Markup);
+                Assert.Contains(account.Password, cut.Markup);
+            }
+        }
+
+        using (var context = new BunitContext())
+        {
+            context.Services.AddSingleton<IPortalAuthentication>(authentication);
+            context.Services.AddSingleton(CreateTestAccounts(enabled: false));
+
+            var cut = context.Render<Login>();
+
+            Assert.DoesNotContain("id=\"test-accounts\"", cut.Markup);
+            Assert.DoesNotContain(TestUserCatalog.Accounts[0].Email, cut.Markup);
+        }
+    }
+
+    private static TestAccountDirectory CreateTestAccounts(bool enabled)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Seed:TestUsers"] = enabled ? "true" : "false"
+            })
+            .Build();
+        return new TestAccountDirectory(configuration);
     }
 
     [Fact]

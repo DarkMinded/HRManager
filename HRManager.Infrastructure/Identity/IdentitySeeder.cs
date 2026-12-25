@@ -10,7 +10,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HRManager.Infrastructure.Identity;
 
-public sealed record SeedOptions(string? AdminEmail = null, string? AdminPassword = null, string? AdminDisplayName = null)
+public sealed record SeedOptions(
+    string? AdminEmail = null,
+    string? AdminPassword = null,
+    string? AdminDisplayName = null,
+    bool IncludeTestUsers = false)
 {
     public const string DefaultAdminEmail = "admin@hrmanager.local";
     public const string DefaultAdminPassword = "Admin123!";
@@ -22,7 +26,8 @@ public sealed record SeedOptions(string? AdminEmail = null, string? AdminPasswor
         return new SeedOptions(
             Resolve(configuration["Seed:AdminEmail"], DefaultAdminEmail),
             Resolve(configuration["Seed:AdminPassword"], DefaultAdminPassword),
-            Resolve(configuration["Seed:AdminDisplayName"], DefaultAdminDisplayName));
+            Resolve(configuration["Seed:AdminDisplayName"], DefaultAdminDisplayName),
+            configuration.GetValue<bool>("Seed:TestUsers"));
     }
 
     private static string Resolve(string? value, string fallback) =>
@@ -172,6 +177,36 @@ public static class IdentitySeeder
             {
                 var roleResult = await userManager.AddToRoleAsync(user, PermissionCatalog.AdminRole);
                 EnsureSucceeded(roleResult, "assign admin role to seed admin user");
+            }
+        }
+
+        if (options is not null && options.IncludeTestUsers)
+            await SeedTestUsersAsync(userManager);
+    }
+
+    private static async Task SeedTestUsersAsync(UserManager<ApplicationUser> userManager)
+    {
+        foreach (var account in TestUserCatalog.Accounts)
+        {
+            var user = await userManager.FindByEmailAsync(account.Email);
+            if (user is null)
+            {
+                user = new ApplicationUser
+                {
+                    UserName = account.Email,
+                    Email = account.Email,
+                    EmailConfirmed = true,
+                    DisplayName = account.DisplayName
+                };
+
+                var createResult = await userManager.CreateAsync(user, account.Password);
+                EnsureSucceeded(createResult, $"create test user '{account.Email}'");
+            }
+
+            if (!await userManager.IsInRoleAsync(user, account.Role))
+            {
+                var roleResult = await userManager.AddToRoleAsync(user, account.Role);
+                EnsureSucceeded(roleResult, $"assign role '{account.Role}' to test user '{account.Email}'");
             }
         }
     }

@@ -49,4 +49,20 @@ public class SeedOptionsTests
         Assert.Equal(SeedOptions.DefaultAdminPassword, defaults.AdminPassword);
         Assert.Equal(SeedOptions.DefaultAdminDisplayName, defaults.AdminDisplayName);
     }
+
+    [Fact]
+    public void ConfigurationReadsTestUserSeedFlag()
+    {
+        var disabled = SeedOptions.FromConfiguration(new ConfigurationBuilder().Build());
+        Assert.False(disabled.IncludeTestUsers);
+
+        var enabledConfiguration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Seed:TestUsers"] = "true"
+            })
+            .Build();
+        var enabled = SeedOptions.FromConfiguration(enabledConfiguration);
+        Assert.True(enabled.IncludeTestUsers);
+    }
 }

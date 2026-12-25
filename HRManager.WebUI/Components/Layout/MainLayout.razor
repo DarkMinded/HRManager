@@ -35,17 +35,8 @@
 </div>
 
 @code {
-    private static readonly string Version = ResolveVersion();
-
-    private static string ResolveVersion()
-    {
-        var informational = typeof(MainLayout).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-            .InformationalVersion;
-        if (!string.IsNullOrWhiteSpace(informational))
-            return informational.Split('+')[0];
-
-        var version = typeof(MainLayout).Assembly.GetName().Version;
-        return version is null ? "unknown" : version.ToString(3);
-    }
+    private static readonly string Version = typeof(MainLayout).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+        .InformationalVersion
+        .Split('+')[0];
 }

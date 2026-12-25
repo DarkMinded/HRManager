@@ -747,6 +747,36 @@ public sealed class IdentityInfrastructureTests
             Assert.True(await userManager.IsInRoleAsync(defaultAdmin, PermissionCatalog.AdminRole));
         }
 
+        using (var scope = serviceProvider.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.Null(await userManager.FindByEmailAsync(TestUserCatalog.Accounts[0].Email));
+        }
+
+        var testUsersConfiguration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Seed:TestUsers"] = "true"
+            })
+            .Build();
+        await IdentitySeeder.SeedAsync(serviceProvider, testUsersConfiguration, cancellationToken);
+        await IdentitySeeder.SeedAsync(serviceProvider, testUsersConfiguration, cancellationToken);
+        using (var scope = serviceProvider.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var permissionService = scope.ServiceProvider.GetRequiredService<IPermissionService>();
+            foreach (var account in TestUserCatalog.Accounts)
+            {
+                var user = await userManager.FindByEmailAsync(account.Email);
+                Assert.NotNull(user);
+                Assert.Equal(account.DisplayName, user.DisplayName);
+                Assert.True(user.EmailConfirmed);
+                Assert.True(await userManager.IsInRoleAsync(user, account.Role));
+                Assert.True(await userManager.CheckPasswordAsync(user, account.Password));
+                Assert.True(await permissionService.IsInGroupAsync(user.Id, account.Role, cancellationToken));
+            }
+        }
+
         await IdentitySeeder.SeedAsync(serviceProvider, (SeedOptions?)null, cancellationToken);
         await IdentitySeeder.SeedAsync(
             serviceProvider, new SeedOptions(" ", "Admin123!", "Ignored"), cancellationToken);

@@ -135,6 +135,33 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
     }
 
     [Fact]
+    public async Task LoginListsTestAccountsForEachProfileAndManagerCanSignIn()
+    {
+        await RunWithDiagnosticsAsync(async page =>
+        {
+            await page.GotoAsync(
+                $"{_fixture.BaseUrl}/login",
+                new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+            await page.Locator("#test-accounts").WaitForAsync();
+            foreach (var role in PermissionCatalog.Roles)
+                await page.Locator($".test-account[data-role='{role}']").WaitForAsync();
+
+            var managerRow = page.Locator(".test-account[data-role='Manager']");
+            var credentials = managerRow.Locator("code");
+            var email = await credentials.Nth(0).InnerTextAsync();
+            var password = await credentials.Nth(1).InnerTextAsync();
+
+            await page.FillAsync("#email", email);
+            await page.FillAsync("#password", password);
+            await page.ClickAsync("button[type=submit]");
+            await WaitForPathAsync(page, "/");
+            await page.Locator("#job-offers-card").WaitForAsync();
+            await page.Locator("#timesheets-card").WaitForAsync();
+            Assert.Equal(0, await page.Locator("#admin-card").CountAsync());
+        });
+    }
+
+    [Fact]
     public async Task InvalidCredentialsShowErrorAndAnonymousUsersAreRedirected()
     {
         await RunWithDiagnosticsAsync(async page =>
@@ -255,7 +282,7 @@ public sealed class PortalE2EFixture : IAsyncLifetime
             await context.Database.MigrateAsync();
         }
 
-        await IdentitySeeder.SeedAsync(provider, new SeedOptions("admin@example.com", "Admin123!", "Administrator"));
+        await IdentitySeeder.SeedAsync(provider, new SeedOptions("admin@example.com", "Admin123!", "Administrator", IncludeTestUsers: true));
         using (var scope = provider.CreateScope())
         {
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

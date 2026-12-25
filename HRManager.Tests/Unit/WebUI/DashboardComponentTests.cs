@@ -1,10 +1,8 @@
-using System.Security.Claims;
 using Bunit;
 using HRManager.Application.Security;
 using HRManager.Tests.Support;
 using HRManager.WebUI.Components.Layout;
 using HRManager.WebUI.Components.Pages;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HRManager.Tests.Unit.WebUI;
@@ -262,19 +260,24 @@ public class DashboardComponentTests
     {
         using var context = new BunitContext();
         context.AddAuthorization();
-        context.Services.AddSingleton<AuthenticationStateProvider>(new AnonymousAuthenticationStateProvider());
 
-        var layout = context.Render<CascadingAuthenticationState>(
-            parameters => parameters.AddChildContent<MainLayout>());
+        var layout = context.Render<MainLayout>();
 
         Assert.Contains("id=\"webui-version\"", layout.Markup);
         var expectedVersion = typeof(MainLayout).Assembly.GetName().Version?.ToString(3);
         Assert.Contains($"Web UI v{expectedVersion}", layout.Markup);
     }
 
-    private sealed class AnonymousAuthenticationStateProvider : AuthenticationStateProvider
+    [Fact]
+    public void MainLayoutShowsSignedInUser()
     {
-        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
+        using var context = new BunitContext();
+        var authorization = context.AddAuthorization();
+        authorization.SetAuthorized("jane@example.com");
+
+        var layout = context.Render<MainLayout>();
+
+        Assert.Contains("jane@example.com", layout.Markup);
+        Assert.Contains("Sign out", layout.Markup);
     }
 }
