@@ -162,6 +162,26 @@ public sealed class PortalE2ETests : IClassFixture<PortalE2EFixture>
     }
 
     [Fact]
+    public async Task LandingPageShowsDemoCompanyAndSignInLeadsToLoginWithTestAccounts()
+    {
+        await RunWithDiagnosticsAsync(async page =>
+        {
+            await page.GotoAsync(
+                $"{_fixture.BaseUrl}/",
+                new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+            await page.Locator("#landing-page").WaitForAsync();
+            await page.GetByRole(AriaRole.Heading, new() { Name = "Who we are" }).WaitForAsync();
+            await page.GetByRole(AriaRole.Heading, new() { Name = "What we do" }).WaitForAsync();
+            Assert.Equal("/login", await page.Locator("#landing-sign-in").GetAttributeAsync("href"));
+            Assert.Equal(0, await page.Locator("#email").CountAsync());
+
+            await page.ClickAsync("#landing-sign-in");
+            await WaitForPathAsync(page, "/login");
+            await page.Locator("#test-accounts").WaitForAsync();
+        });
+    }
+
+    [Fact]
     public async Task InvalidCredentialsShowErrorAndAnonymousUsersAreRedirected()
     {
         await RunWithDiagnosticsAsync(async page =>

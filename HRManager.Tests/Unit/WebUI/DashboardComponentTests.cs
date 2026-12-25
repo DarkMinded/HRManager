@@ -17,7 +17,7 @@ public class DashboardComponentTests
         adminHost.AuthorizeAdmin();
         using var adminContext = new BunitContext();
         adminContext.Services.AddSingleton(adminHost.Mediator);
-        var adminHome = adminContext.Render<Home>();
+        var adminHome = adminContext.Render<Dashboard>();
         adminHome.WaitForAssertion(() =>
         {
             Assert.Contains("job-offers-card", adminHome.Markup);
@@ -37,7 +37,7 @@ public class DashboardComponentTests
         managerHost.Authorize(PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.ManagerRole).ToArray());
         using var managerContext = new BunitContext();
         managerContext.Services.AddSingleton(managerHost.Mediator);
-        var managerHome = managerContext.Render<Home>();
+        var managerHome = managerContext.Render<Dashboard>();
         managerHome.WaitForAssertion(() =>
         {
             Assert.Contains("job-offers-card", managerHome.Markup);
@@ -49,12 +49,61 @@ public class DashboardComponentTests
         prospectHost.Authorize(PermissionCatalog.DefaultPermissionsFor(PermissionCatalog.ProspectRole).ToArray());
         using var prospectContext = new BunitContext();
         prospectContext.Services.AddSingleton(prospectHost.Mediator);
-        var prospectHome = prospectContext.Render<Home>();
+        var prospectHome = prospectContext.Render<Dashboard>();
         prospectHome.WaitForAssertion(() =>
         {
             Assert.Contains("job-offers-card", prospectHome.Markup);
             Assert.DoesNotContain("timesheets-card", prospectHome.Markup);
             Assert.DoesNotContain("admin-card", prospectHome.Markup);
+        });
+    }
+
+    [Fact]
+    public void LandingShowsDemoCompanyAndSignInLink()
+    {
+        using var context = new BunitContext();
+
+        var landing = context.Render<Landing>();
+
+        Assert.Contains("id=\"landing-page\"", landing.Markup);
+        Assert.Contains("Who we are", landing.Markup);
+        Assert.Contains("What we do", landing.Markup);
+        Assert.Contains("fictitious", landing.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("id=\"landing-sign-in\"", landing.Markup);
+        Assert.Contains("href=\"/login\"", landing.Markup);
+        Assert.DoesNotContain("id=\"email\"", landing.Markup);
+    }
+
+    [Fact]
+    public void HomeShowsLandingToAnonymousAndDashboardToSignedInUsers()
+    {
+        using var anonymousHost = new TestApplicationHost();
+        using var anonymousContext = new BunitContext();
+        anonymousContext.Services.AddSingleton(anonymousHost.Mediator);
+        var anonymousAuthorization = anonymousContext.AddAuthorization();
+        anonymousAuthorization.SetNotAuthorized();
+
+        var anonymousHome = anonymousContext.Render<Home>();
+        anonymousHome.WaitForAssertion(() =>
+        {
+            Assert.Contains("id=\"landing-page\"", anonymousHome.Markup);
+            Assert.Contains("id=\"landing-sign-in\"", anonymousHome.Markup);
+            Assert.DoesNotContain("id=\"email\"", anonymousHome.Markup);
+            Assert.DoesNotContain("Authentication required.", anonymousHome.Markup);
+        });
+
+        using var adminHost = new TestApplicationHost();
+        adminHost.AuthorizeAdmin();
+        using var adminContext = new BunitContext();
+        adminContext.Services.AddSingleton(adminHost.Mediator);
+        var adminAuthorization = adminContext.AddAuthorization();
+        adminAuthorization.SetAuthorized("admin@example.com");
+
+        var adminHome = adminContext.Render<Home>();
+        adminHome.WaitForAssertion(() =>
+        {
+            Assert.Contains("admin-card", adminHome.Markup);
+            Assert.DoesNotContain("id=\"landing-page\"", adminHome.Markup);
         });
     }
 
@@ -65,7 +114,7 @@ public class DashboardComponentTests
         limitedHost.Authorize(PermissionCatalog.AccountsRead);
         using var limitedContext = new BunitContext();
         limitedContext.Services.AddSingleton(limitedHost.Mediator);
-        var limitedHome = limitedContext.Render<Home>();
+        var limitedHome = limitedContext.Render<Dashboard>();
         limitedHome.WaitForAssertion(() =>
         {
             Assert.Contains("No sections are available for your account.", limitedHome.Markup);
@@ -78,7 +127,7 @@ public class DashboardComponentTests
         timesheetHost.Authorize(PermissionCatalog.TimesheetsRead);
         using var timesheetContext = new BunitContext();
         timesheetContext.Services.AddSingleton(timesheetHost.Mediator);
-        var timesheetHome = timesheetContext.Render<Home>();
+        var timesheetHome = timesheetContext.Render<Dashboard>();
         timesheetHome.WaitForAssertion(() =>
         {
             Assert.Contains("timesheets-card", timesheetHome.Markup);
@@ -89,7 +138,7 @@ public class DashboardComponentTests
         using var anonymousHost = new TestApplicationHost();
         using var anonymousContext = new BunitContext();
         anonymousContext.Services.AddSingleton(anonymousHost.Mediator);
-        var anonymousHome = anonymousContext.Render<Home>();
+        var anonymousHome = anonymousContext.Render<Dashboard>();
         anonymousHome.WaitForAssertion(() => Assert.Contains("Authentication required.", anonymousHome.Markup));
     }
 

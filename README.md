@@ -58,7 +58,8 @@ Set `ApplyMigrationsOnStartup=true` together with `Seed__AdminEmail` / `Seed__Ad
 
 ## Test accounts
 
-In `Development` and `Test` environments (`Seed:TestUsers=true` in the matching `appsettings.*.json`),
+The anonymous `/` landing page introduces the fictitious demo company Meridian People and links
+its sign-in button to `/login`. In `Development` and `Test` environments (`Seed:TestUsers=true` in the matching `appsettings.*.json`),
 the API seeds one account per profile and the portal lists their credentials on the `/login` front page.
 Set `Seed:TestUsers=false` (or keep the default `Production` environment) to disable both seeding and the
 credentials panel.

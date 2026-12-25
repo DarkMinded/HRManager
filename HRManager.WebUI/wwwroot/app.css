@@ -86,3 +86,14 @@ h1:focus {
     padding: 1.25rem;
     min-height: calc(100vh - 8rem);
 }
+
+.landing-hero {
+    background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 55%, #6d28d9 100%);
+}
+
+.landing-cta {
+    background-color: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+}
